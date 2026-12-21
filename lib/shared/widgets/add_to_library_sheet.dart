@@ -168,6 +168,14 @@ Future<bool> showAddToLibrarySheet({
 
   final title = item['title'] as Map<String, dynamic>? ?? {};
   final coverImage = item['coverImage'] as Map<String, dynamic>? ?? {};
+  final posterUrl = (coverImage['extraLarge'] as String?) ??
+      (coverImage['large'] as String?) ??
+      (item['poster'] as String?) ??
+      (item['fanart'] as String?);
+  final keepTraktPoster = (kind == MediaKind.movie || kind == MediaKind.tv) &&
+      existingEntry != null &&
+      ((posterUrl?.trim().isEmpty ?? true) ||
+          posterUrl == existingEntry.posterUrl);
   final mediaId = item['id'];
   final bookExternalId = kind == MediaKind.book
       ? (item['workKey'] as String? ?? mediaId.toString())
@@ -183,12 +191,9 @@ Future<bool> showAddToLibrarySheet({
             (item['name'] as String?) ??
             'Unknown',
       ),
-      posterUrl: drift.Value(
-        (coverImage['extraLarge'] as String?) ??
-            (coverImage['large'] as String?) ??
-            (item['poster'] as String?) ??
-            (item['fanart'] as String?),
-      ),
+      posterUrl: keepTraktPoster
+          ? const drift.Value.absent()
+          : drift.Value(posterUrl),
       status: drift.Value(result.status),
       score: drift.Value(result.score),
       progress: drift.Value(result.progress),

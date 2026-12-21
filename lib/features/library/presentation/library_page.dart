@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +17,7 @@ import 'package:cronicle/features/library/presentation/anilist_sync_service.dart
 import 'package:cronicle/features/library/presentation/anime_library_airing_refresh.dart';
 import 'package:cronicle/features/library/domain/anime_airing_progress.dart';
 import 'package:cronicle/features/library/domain/completion_progress.dart';
+import 'package:cronicle/features/library/presentation/library_poster_image.dart';
 import 'package:cronicle/features/library/presentation/library_providers.dart';
 import 'package:cronicle/features/library/presentation/trakt_sync_service.dart';
 import 'package:cronicle/features/trakt/data/trakt_library_remote_sync.dart';
@@ -565,7 +565,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                               return _EntryCard(
                                 key: ValueKey(entries[i].id),
                                 entry: entries[i],
-                                index: i + 1,
                                 reveal: _revealFor(entries[i].id, i),
                                 ref: ref,
                                 selectedKind: _selectedKind,
@@ -621,6 +620,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     // refreshes paginated query so any new/updated entries appear.
     await _silentRemoteMerge();
     if (!mounted) return;
+    ref.invalidate(libraryPosterCandidatesProvider);
     ref.invalidate(paginatedLibraryProvider(_params));
   }
 
@@ -929,17 +929,10 @@ class _ProgressLinePainter extends CustomPainter {
       old.fraction != fraction || old.color != color || old.track != track;
 }
 
-// ===========================================================================
-// List entry — NERV console row: scan-lined poster with targeting brackets,
-// heavy serif title, plain status readout, progress readout
-// with a bar gauge, and a full-height action rail behind a hazard strip.
-// ===========================================================================
-
 class _EntryCard extends StatelessWidget {
   const _EntryCard({
     super.key,
     required this.entry,
-    required this.index,
     required this.reveal,
     required this.ref,
     required this.onEdit,
@@ -951,7 +944,6 @@ class _EntryCard extends StatelessWidget {
   static const _minHeight = 112.0;
 
   final LibraryEntry entry;
-  final int index;
   final ({bool play, Duration delay}) reveal;
   final WidgetRef ref;
   final VoidCallback onEdit;
@@ -991,35 +983,6 @@ class _EntryCard extends StatelessWidget {
     final progress = _progressText(l10n, kind);
     final fraction = _progressFraction(entry, kind);
     final airing = _animeAiringLabel(entry, l10n);
-
-    final header = Row(
-      children: [
-        Text(
-          signalIndex(index),
-          style: signalFont(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.8,
-            color: orange,
-          ),
-        ),
-        if (selectedKind == null) ...[
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              '// ${mediaKindLabel(kind, l10n).toUpperCase()}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: signalFont(
-                fontSize: 9.5,
-                letterSpacing: 1.4,
-                color: cs.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
 
     final meta = Row(
       children: [
@@ -1077,12 +1040,7 @@ class _EntryCard extends StatelessWidget {
               SizedBox(
                 width: _posterWidth,
                 height: _minHeight,
-                child: _EvaPoster(
-                  entry: entry,
-                  kind: kind,
-                  accent: accent,
-                  bracket: orange,
-                ),
+                child: _EvaPoster(entry: entry, kind: kind, accent: accent),
               ),
               Expanded(
                 child: Padding(
@@ -1090,8 +1048,19 @@ class _EntryCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      header,
-                      const SizedBox(height: 6),
+                      if (selectedKind == null) ...[
+                        Text(
+                          mediaKindLabel(kind, l10n).toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: signalFont(
+                            fontSize: 9.5,
+                            letterSpacing: 1.4,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                      ],
                       Text(
                         entry.title.toUpperCase(),
                         maxLines: 2,
@@ -1215,19 +1184,16 @@ class _LibraryEntryCardSurface extends StatelessWidget {
   }
 }
 
-/// Poster with CRT scanlines, corner targeting brackets and the score hexagon.
 class _EvaPoster extends StatelessWidget {
   const _EvaPoster({
     required this.entry,
     required this.kind,
     required this.accent,
-    required this.bracket,
   });
 
   final LibraryEntry entry;
   final MediaKind kind;
   final Color accent;
-  final Color bracket;
 
   @override
   Widget build(BuildContext context) {
@@ -1238,43 +1204,43 @@ class _EvaPoster extends StatelessWidget {
           color: accent.withAlpha(40),
           child: Center(child: Icon(_kindIcon(kind), color: accent)),
         ),
-        if (entry.posterUrl != null && entry.posterUrl!.isNotEmpty)
-          CachedNetworkImage(
-            imageUrl: entry.posterUrl!,
-            fit: BoxFit.cover,
-            width: double.infinity,
-            height: double.infinity,
-            memCacheWidth: 160,
-            memCacheHeight: 240,
-            errorWidget: (_, _, _) => const SizedBox.shrink(),
-          ),
+        LibraryPosterImage(
+          entry: entry,
+          width: double.infinity,
+          height: double.infinity,
+          memCacheWidth: 160,
+          memCacheHeight: 240,
+          fallback: const SizedBox.shrink(),
+        ),
         if (entry.score != null && entry.score! > 0)
           Positioned(
             left: 6,
             bottom: 6,
-            child: _EvaScoreHex(score: entry.score!, stroke: bracket),
+            child: LibraryCoverScore(score: entry.score!),
           ),
       ],
     );
   }
 }
 
-class _EvaScoreHex extends ConsumerWidget {
-  const _EvaScoreHex({required this.score, required this.stroke});
+class LibraryCoverScore extends ConsumerWidget {
+  const LibraryCoverScore({super.key, required this.score});
 
   final int score;
-  final Color stroke;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scoring = ref.watch(scoringSystemSettingProvider);
-    final v = scoring.fromStoredScore(score);
-    final text = switch (scoring) {
-      ScoringSystem.point10Decimal => v.toStringAsFixed(1),
-      ScoringSystem.point3 => scoring.formatScore(v),
-      _ => '${v.round()}',
-    };
-    return EvaHexBadge(text: text, stroke: stroke);
+    final decimals = scoring == ScoringSystem.point10Decimal ? 1 : 0;
+    return Text(
+      scoring.fromStoredScore(score).toStringAsFixed(decimals),
+      style: signalFont(
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.4,
+        color: Colors.white,
+      ),
+    );
   }
 }
 
@@ -1373,6 +1339,8 @@ class _IncrementButton extends StatefulWidget {
 class _IncrementButtonState extends State<_IncrementButton>
     with TickerProviderStateMixin {
   bool _busy = false;
+  bool _pressed = false;
+  bool _hovered = false;
 
   late final AnimationController _pop = AnimationController(
     vsync: this,
@@ -1569,10 +1537,8 @@ class _IncrementButtonState extends State<_IncrementButton>
       bg = atMax ? Colors.black.withAlpha(110) : Colors.black.withAlpha(140);
       fg = atMax ? Colors.white.withAlpha(180) : Colors.white;
     } else {
-      bg = atMax
-          ? cs.surfaceContainerHighest.withAlpha(isDark ? 140 : 200)
-          : widget.accent.withAlpha(isDark ? 70 : 60);
-      fg = atMax ? cs.onSurfaceVariant.withAlpha(160) : widget.accent;
+      bg = cs.surfaceContainerHighest.withAlpha(isDark ? 140 : 200);
+      fg = atMax ? cs.onSurfaceVariant.withAlpha(160) : cs.onSurfaceVariant;
     }
 
     if (widget.rail) {
@@ -1585,6 +1551,8 @@ class _IncrementButtonState extends State<_IncrementButton>
               decoration: evaRailFade(bg),
               child: InkWell(
                 onTap: atMax ? null : _increment,
+                onHighlightChanged: (value) => setState(() => _pressed = value),
+                onHover: (value) => setState(() => _hovered = value),
                 child: Center(
                   child: ScaleTransition(
                     scale: _scale,
@@ -1599,7 +1567,11 @@ class _IncrementButtonState extends State<_IncrementButton>
                           )
                         : atMax
                         ? Icon(Icons.check_sharp, size: 34, color: fg)
-                        : EvaPlusIcon(color: fg, size: 32),
+                        : AnimatedScale(
+                            scale: _pressed ? 0.91 : (_hovered ? 1.06 : 1),
+                            duration: const Duration(milliseconds: 90),
+                            child: EvaPlusIcon(color: fg, size: 32),
+                          ),
                   ),
                 ),
               ),
@@ -1622,11 +1594,9 @@ class _IncrementButtonState extends State<_IncrementButton>
                   return Stack(
                     fit: StackFit.expand,
                     children: [
-                      DecoratedBox(
-                        decoration: evaRailFade(
-                          widget.accent.withAlpha(
-                            ((1 - flash) * 110).round().clamp(0, 255),
-                          ),
+                      ColoredBox(
+                        color: cs.onSurface.withAlpha(
+                          ((1 - flash) * 24).round(),
                         ),
                       ),
                       Align(
@@ -2164,28 +2134,24 @@ class _GridEntryTile extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 // Poster fills the tile.
-                if (entry.posterUrl != null)
-                  CachedNetworkImage(
-                    imageUrl: entry.posterUrl!,
-                    fit: BoxFit.cover,
-                    memCacheWidth: 360,
-                    memCacheHeight: 540,
-                    placeholder: (_, _) =>
-                        ColoredBox(color: accent.withAlpha(30)),
-                    errorWidget: (_, _, _) => ColoredBox(
-                      color: accent.withAlpha(40),
-                      child: Center(
-                        child: Icon(_kindIcon(kind), color: accent),
-                      ),
-                    ),
-                  )
-                else
-                  ColoredBox(
+                LibraryPosterImage(
+                  entry: entry,
+                  memCacheWidth: 360,
+                  memCacheHeight: 540,
+                  placeholder: ColoredBox(color: accent.withAlpha(30)),
+                  fallback: ColoredBox(
                     color: accent.withAlpha(40),
                     child: Center(
-                      child: Icon(_kindIcon(kind), color: accent, size: 36),
+                      child: Icon(
+                        _kindIcon(kind),
+                        color: accent,
+                        size: (entry.posterUrl?.trim().isNotEmpty ?? false)
+                            ? null
+                            : 36,
+                      ),
                     ),
                   ),
+                ),
 
                 // Bottom gradient + title for legibility.
                 Positioned(
@@ -2581,23 +2547,21 @@ class _SearchEntryTile extends StatelessWidget {
           ),
           leading: ClipRRect(
             borderRadius: BorderRadius.circular(8),
-            child: entry.posterUrl != null
-                ? CachedNetworkImage(
-                    imageUrl: entry.posterUrl!,
-                    width: 40,
-                    height: 56,
-                    fit: BoxFit.cover,
-                  )
-                : Container(
-                    width: 40,
-                    height: 56,
-                    color: cs.surfaceContainerHighest,
-                    child: Icon(
-                      _kindIcon(kind),
-                      size: 18,
-                      color: cs.onSurfaceVariant,
-                    ),
-                  ),
+            child: LibraryPosterImage(
+              entry: entry,
+              width: 40,
+              height: 56,
+              fallback: Container(
+                width: 40,
+                height: 56,
+                color: cs.surfaceContainerHighest,
+                child: Icon(
+                  _kindIcon(kind),
+                  size: 18,
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ),
           ),
           title: Text(
             entry.title,

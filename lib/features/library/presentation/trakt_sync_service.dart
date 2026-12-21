@@ -9,11 +9,27 @@ import 'package:cronicle/features/trakt/data/trakt_normalize.dart';
 import 'package:cronicle/l10n/app_localizations.dart';
 import 'package:cronicle/shared/models/media_kind.dart';
 
-/// Keeps the poster already stored when Trakt sends no image this time.
-drift.Value<String?> _posterOrKeep(String? poster, String? fanart) {
-  final url = (poster != null && poster.isNotEmpty) ? poster : fanart;
-  if (url == null || url.isEmpty) return const drift.Value.absent();
-  return drift.Value(url);
+String? _snapshotPoster(Map<String, dynamic> item) {
+  final cover = item['coverImage'] as Map<String, dynamic>?;
+  for (final image in [cover?['large'], item['fanart']]) {
+    if (image is String && image.trim().isNotEmpty) return image.trim();
+  }
+  return null;
+}
+
+Future<void> _fillMissingPoster(
+  AppDatabase db,
+  LibraryEntry? existing,
+  String? poster,
+) async {
+  if (existing == null || poster == null) return;
+  final url = existing.posterUrl;
+  if (url != null && url.trim().isNotEmpty) return;
+  await db.replaceLibraryPoster(
+    entryId: existing.id,
+    expectedUrl: url,
+    url: poster,
+  );
 }
 
 int? _traktDateToMs(dynamic raw) {
@@ -48,7 +64,7 @@ Future<int> importTraktWatchedToLocal({
       final plays = (row['plays'] as num?)?.toInt() ?? 0;
       final status = plays > 0 ? 'COMPLETED' : 'PLANNING';
       final titleMap = norm['title'] as Map<String, dynamic>? ?? {};
-      final cover = norm['coverImage'] as Map<String, dynamic>? ?? {};
+      final poster = _snapshotPoster(norm);
       final rating10 =
           ((raw['rating'] as num?) ?? 0).round().clamp(0, 10);
       final score100 = rating10 * 10;
@@ -73,7 +89,7 @@ Future<int> importTraktWatchedToLocal({
               (titleMap['romaji'] as String?) ??
               'Unknown',
         ),
-        posterUrl: _posterOrKeep(cover['large'] as String?, norm['fanart'] as String?),
+        posterUrl: existing == null ? drift.Value(poster) : const drift.Value.absent(),
         status: drift.Value(status),
         score: drift.Value(score100 > 0 ? score100 : null),
         progress: drift.Value(plays > 0 ? 1 : 0),
@@ -81,6 +97,7 @@ Future<int> importTraktWatchedToLocal({
         notes: drift.Value(null),
         updatedAt: drift.Value(resolvedUpdatedAt),
       ));
+      await _fillMissingPoster(db, existing, poster);
       count++;
     } catch (_) {
       continue;
@@ -108,7 +125,7 @@ Future<int> importTraktWatchedToLocal({
               : 'PLANNING';
 
       final titleMap = norm['title'] as Map<String, dynamic>? ?? {};
-      final cover = norm['coverImage'] as Map<String, dynamic>? ?? {};
+      final poster = _snapshotPoster(norm);
       final rating10 =
           ((raw['rating'] as num?) ?? 0).round().clamp(0, 10);
       final score100 = rating10 * 10;
@@ -133,7 +150,7 @@ Future<int> importTraktWatchedToLocal({
               (titleMap['romaji'] as String?) ??
               'Unknown',
         ),
-        posterUrl: _posterOrKeep(cover['large'] as String?, norm['fanart'] as String?),
+        posterUrl: existing == null ? drift.Value(poster) : const drift.Value.absent(),
         status: drift.Value(status),
         score: drift.Value(score100 > 0 ? score100 : null),
         progress: drift.Value(watchedEps),
@@ -141,6 +158,7 @@ Future<int> importTraktWatchedToLocal({
         notes: drift.Value(null),
         updatedAt: drift.Value(resolvedUpdatedAt),
       ));
+      await _fillMissingPoster(db, existing, poster);
       count++;
     } catch (_) {
       continue;
