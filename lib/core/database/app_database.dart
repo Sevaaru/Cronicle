@@ -263,6 +263,21 @@ class AppDatabase extends _$AppDatabase {
         .getSingleOrNull();
   }
 
+  Future<void> replaceLibraryPoster({
+    required int entryId,
+    required String? expectedUrl,
+    required String url,
+  }) async {
+    await (update(libraryEntries)..where(
+          (t) =>
+              t.id.equals(entryId) &
+              (expectedUrl == null
+                  ? t.posterUrl.isNull()
+                  : t.posterUrl.equals(expectedUrl)),
+        ))
+        .write(LibraryEntriesCompanion(posterUrl: Value(url)));
+  }
+
   Future<LibraryEntry?> getLibraryEntryByKindAndExternalId(int kindCode, String externalId) {
     return (select(libraryEntries)
           ..where((t) => t.kind.equals(kindCode) & t.externalId.equals(externalId)))
