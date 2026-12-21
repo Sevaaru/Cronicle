@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:cronicle/l10n/app_localizations.dart';
+import 'package:cronicle/shared/widgets/eva_style.dart';
+import 'package:cronicle/shared/widgets/signal_style.dart';
 
 class AnilistProfileFollowRow extends StatelessWidget {
   const AnilistProfileFollowRow({
@@ -57,35 +59,31 @@ class _CountButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: colorScheme.surfaceContainerHighest.withAlpha(120),
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '$count',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: colorScheme.onSurface,
-                ),
-              ),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
+    final orange = nervOrange(Theme.of(context).brightness);
+    return SignalSurface(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$count',
+            style: signalFont(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
+              color: orange,
+            ),
           ),
-        ),
+          Text(
+            label.toUpperCase(),
+            style: signalFont(
+              fontSize: 10,
+              letterSpacing: 1,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }

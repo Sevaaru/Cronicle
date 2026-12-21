@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:cronicle/core/database/app_database.dart';
 import 'package:cronicle/core/database/database_provider.dart';
+import 'package:cronicle/features/library/domain/completion_progress.dart';
 import 'package:cronicle/features/trakt/data/trakt_library_remote_sync.dart';
 import 'package:cronicle/features/trakt/presentation/trakt_providers.dart';
 import 'package:cronicle/l10n/app_localizations.dart';
@@ -371,8 +372,9 @@ class TraktTvEpisodeProgressCard extends ConsumerWidget {
         }
         final entry = found;
 
-        final prog = entry.progress ?? 0;
         final maxE = entry.totalEpisodes ?? apiTotal ?? 0;
+        final locked = CompletionProgress.lockedProgress(entry.status, maxE);
+        final prog = locked ?? entry.progress ?? 0;
         final ratio = maxE > 0 ? (prog / maxE).clamp(0.0, 1.0) : 0.0;
 
         Future<void> bump(int delta) async {
@@ -411,7 +413,8 @@ class TraktTvEpisodeProgressCard extends ConsumerWidget {
                 children: [
                   IconButton(
                     tooltip: l10n.traktEpisodeMinusOne,
-                    onPressed: prog > 0 ? () => bump(-1) : null,
+                    onPressed:
+                        locked == null && prog > 0 ? () => bump(-1) : null,
                     icon: const Icon(Icons.remove_circle_outline),
                   ),
                   Expanded(
@@ -424,8 +427,9 @@ class TraktTvEpisodeProgressCard extends ConsumerWidget {
                   ),
                   IconButton(
                     tooltip: l10n.traktEpisodePlusOne,
-                    onPressed:
-                        maxE <= 0 || prog < maxE ? () => bump(1) : null,
+                    onPressed: locked == null && (maxE <= 0 || prog < maxE)
+                        ? () => bump(1)
+                        : null,
                     icon: const Icon(Icons.add_circle_outline),
                   ),
                 ],
@@ -437,8 +441,13 @@ class TraktTvEpisodeProgressCard extends ConsumerWidget {
                   max: maxE.toDouble(),
                   divisions: maxE > 120 ? null : maxE,
                   label: '$prog',
-                  onChanged: (v) => setAbs(v.round()),
+                  onChanged: locked == null ? (v) => setAbs(v.round()) : null,
                 ),
+                if (locked != null)
+                  Text(
+                    l10n.entrySheetCompletedLocked,
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                  ),
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(

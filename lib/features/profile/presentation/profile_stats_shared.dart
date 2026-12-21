@@ -1,10 +1,11 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+
+import 'package:cronicle/shared/widgets/signal_style.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:cronicle/l10n/app_localizations.dart';
 import 'package:cronicle/shared/models/media_kind.dart';
-import 'package:cronicle/shared/widgets/glass_card.dart';
 
 String translateAnilistProfileStatus(String status, AppLocalizations l10n) =>
     switch (status) {
@@ -24,26 +25,30 @@ String libraryEntryStatusLabel(
 ) {
   return switch (key) {
     'CURRENT' => switch (kind) {
-        MediaKind.manga => l10n.statusCurrentManga,
-        MediaKind.game => l10n.statusCurrentGame,
-        MediaKind.book => l10n.statusCurrentBook,
-        _ => l10n.statusCurrentAnime,
-      },
+      MediaKind.manga => l10n.statusCurrentManga,
+      MediaKind.game => l10n.statusCurrentGame,
+      MediaKind.book => l10n.statusCurrentBook,
+      _ => l10n.statusCurrentAnime,
+    },
     'PLANNING' => l10n.statusPlanning,
     'COMPLETED' => l10n.statusCompleted,
     'PLAYED' => l10n.statusPlayedGame,
     'DROPPED' => l10n.statusDropped,
     'PAUSED' => l10n.statusPaused,
     'REPEATING' => switch (kind) {
-        MediaKind.game => l10n.statusReplayingGame,
-        MediaKind.book => l10n.statusRereadingBook,
-        _ => l10n.statusRepeating,
-      },
+      MediaKind.game => l10n.statusReplayingGame,
+      MediaKind.book => l10n.statusRereadingBook,
+      _ => l10n.statusRepeating,
+    },
     _ => key,
   };
 }
 
-int traktProfileStatInt(Map<String, dynamic> stats, String bucket, String field) {
+int traktProfileStatInt(
+  Map<String, dynamic> stats,
+  String bucket,
+  String field,
+) {
   final b = stats[bucket];
   if (b is! Map) return 0;
   final v = b[field];
@@ -51,7 +56,10 @@ int traktProfileStatInt(Map<String, dynamic> stats, String bucket, String field)
   return int.tryParse('$v') ?? 0;
 }
 
-Map<String, dynamic> traktStatsSubMap(Map<String, dynamic> stats, String bucket) {
+Map<String, dynamic> traktStatsSubMap(
+  Map<String, dynamic> stats,
+  String bucket,
+) {
   final b = stats[bucket];
   if (b is! Map) return {};
   return Map<String, dynamic>.from(b);
@@ -71,25 +79,48 @@ String traktHoursFromMinutesLabel(int minutes) {
 }
 
 class ProfileStatsSectionHeader extends StatelessWidget {
-  const ProfileStatsSectionHeader(this.title, this.icon, this.color, {super.key});
+  const ProfileStatsSectionHeader(
+    this.title,
+    this.icon,
+    this.color, {
+    super.key,
+  });
   final String title;
   final IconData icon;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Row(
       children: [
-        Icon(icon, size: 20, color: color),
+        Icon(icon, size: 16, color: color),
         const SizedBox(width: 8),
-        Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: color)),
+        Expanded(
+          child: Text(
+            '// ${title.toUpperCase()}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: signalFont(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.1,
+              color: cs.onSurface,
+            ),
+          ),
+        ),
       ],
     );
   }
 }
 
 class ProfileStatsBigStat extends StatelessWidget {
-  const ProfileStatsBigStat(this.value, this.label, {super.key, this.loose = false});
+  const ProfileStatsBigStat(
+    this.value,
+    this.label, {
+    super.key,
+    this.loose = false,
+  });
   final String value;
   final String label;
   final bool loose;
@@ -101,22 +132,30 @@ class ProfileStatsBigStat extends StatelessWidget {
     final vSize = loose ? 22.0 : 18.0;
     final lSize = loose ? 11.5 : 10.0;
     return Padding(
-      padding: loose ? const EdgeInsets.symmetric(horizontal: 6, vertical: 8) : EdgeInsets.zero,
+      padding: loose
+          ? const EdgeInsets.symmetric(horizontal: 6, vertical: 8)
+          : EdgeInsets.zero,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             value,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: vSize, fontWeight: FontWeight.w800, color: cs.onSurface),
+            style: signalFont(
+              fontSize: vSize,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
+              color: cs.onSurface,
+            ),
           ),
           SizedBox(height: gap),
           Text(
-            label,
+            label.toUpperCase(),
             textAlign: TextAlign.center,
             maxLines: 2,
-            style: TextStyle(
+            style: signalFont(
               fontSize: lSize,
+              letterSpacing: 0.8,
               height: 1.25,
               color: cs.onSurfaceVariant,
             ),
@@ -152,7 +191,7 @@ class ProfileTraktStatsPanel extends StatelessWidget {
     final seasons = traktStatsSubMap(stats, 'seasons');
     final network = traktStatsSubMap(stats, 'network');
 
-    return GlassCard(
+    return SignalSurface(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -167,7 +206,15 @@ class ProfileTraktStatsPanel extends StatelessWidget {
               l10n,
             ),
           ),
-          SizedBox(height: 22, child: Center(child: Divider(height: 1, color: cs.outlineVariant.withValues(alpha: 0.35)))),
+          SizedBox(
+            height: 22,
+            child: Center(
+              child: Divider(
+                height: 1,
+                color: cs.outlineVariant.withValues(alpha: 0.35),
+              ),
+            ),
+          ),
           _TraktBucketBlock(
             title: l10n.profileTraktSubShows,
             accent: accent,
@@ -178,7 +225,15 @@ class ProfileTraktStatsPanel extends StatelessWidget {
               l10n,
             ),
           ),
-          SizedBox(height: 22, child: Center(child: Divider(height: 1, color: cs.outlineVariant.withValues(alpha: 0.35)))),
+          SizedBox(
+            height: 22,
+            child: Center(
+              child: Divider(
+                height: 1,
+                color: cs.outlineVariant.withValues(alpha: 0.35),
+              ),
+            ),
+          ),
           _TraktBucketBlock(
             title: l10n.profileTraktSubEpisodes,
             accent: accent,
@@ -190,7 +245,15 @@ class ProfileTraktStatsPanel extends StatelessWidget {
             ),
           ),
           if (_seasonsHasData(seasons)) ...[
-            SizedBox(height: 22, child: Center(child: Divider(height: 1, color: cs.outlineVariant.withValues(alpha: 0.35)))),
+            SizedBox(
+              height: 22,
+              child: Center(
+                child: Divider(
+                  height: 1,
+                  color: cs.outlineVariant.withValues(alpha: 0.35),
+                ),
+              ),
+            ),
             _TraktBucketBlock(
               title: l10n.profileTraktSubSeasons,
               accent: accent,
@@ -210,7 +273,15 @@ class ProfileTraktStatsPanel extends StatelessWidget {
             ),
           ],
           if (_networkHasData(network)) ...[
-            SizedBox(height: 22, child: Center(child: Divider(height: 1, color: cs.outlineVariant.withValues(alpha: 0.35)))),
+            SizedBox(
+              height: 22,
+              child: Center(
+                child: Divider(
+                  height: 1,
+                  color: cs.outlineVariant.withValues(alpha: 0.35),
+                ),
+              ),
+            ),
             _TraktBucketBlock(
               title: l10n.profileTraktSubNetwork,
               accent: accent,
@@ -240,9 +311,9 @@ class ProfileTraktStatsPanel extends StatelessWidget {
               '${l10n.profileTraktRatingsTotal}: $ratingsTotal',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: cs.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
+                color: cs.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ],
@@ -266,16 +337,36 @@ class ProfileTraktStatsPanel extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final mins = traktSubMapInt(b, 'minutes');
     return [
-      _TraktMetricTile(value: '${traktSubMapInt(b, 'plays')}', label: l10n.statTraktPlays, cs: cs),
-      _TraktMetricTile(value: '${traktSubMapInt(b, 'watched')}', label: l10n.statTraktWatched, cs: cs),
+      _TraktMetricTile(
+        value: '${traktSubMapInt(b, 'plays')}',
+        label: l10n.statTraktPlays,
+        cs: cs,
+      ),
+      _TraktMetricTile(
+        value: '${traktSubMapInt(b, 'watched')}',
+        label: l10n.statTraktWatched,
+        cs: cs,
+      ),
       _TraktMetricTile(
         value: traktHoursFromMinutesLabel(mins),
         label: l10n.statTraktWatchTimeHrs,
         cs: cs,
       ),
-      _TraktMetricTile(value: '${traktSubMapInt(b, 'collected')}', label: l10n.statTraktCollected, cs: cs),
-      _TraktMetricTile(value: '${traktSubMapInt(b, 'ratings')}', label: l10n.statTraktRatings, cs: cs),
-      _TraktMetricTile(value: '${traktSubMapInt(b, 'comments')}', label: l10n.statTraktComments, cs: cs),
+      _TraktMetricTile(
+        value: '${traktSubMapInt(b, 'collected')}',
+        label: l10n.statTraktCollected,
+        cs: cs,
+      ),
+      _TraktMetricTile(
+        value: '${traktSubMapInt(b, 'ratings')}',
+        label: l10n.statTraktRatings,
+        cs: cs,
+      ),
+      _TraktMetricTile(
+        value: '${traktSubMapInt(b, 'comments')}',
+        label: l10n.statTraktComments,
+        cs: cs,
+      ),
     ];
   }
 
@@ -287,16 +378,36 @@ class ProfileTraktStatsPanel extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final mins = traktSubMapInt(b, 'minutes');
     return [
-      _TraktMetricTile(value: '${traktSubMapInt(b, 'plays')}', label: l10n.statTraktPlays, cs: cs),
-      _TraktMetricTile(value: '${traktSubMapInt(b, 'watched')}', label: l10n.statTraktWatched, cs: cs),
+      _TraktMetricTile(
+        value: '${traktSubMapInt(b, 'plays')}',
+        label: l10n.statTraktPlays,
+        cs: cs,
+      ),
+      _TraktMetricTile(
+        value: '${traktSubMapInt(b, 'watched')}',
+        label: l10n.statTraktWatched,
+        cs: cs,
+      ),
       _TraktMetricTile(
         value: traktHoursFromMinutesLabel(mins),
         label: l10n.statTraktWatchTimeHrs,
         cs: cs,
       ),
-      _TraktMetricTile(value: '${traktSubMapInt(b, 'collected')}', label: l10n.statTraktCollected, cs: cs),
-      _TraktMetricTile(value: '${traktSubMapInt(b, 'ratings')}', label: l10n.statTraktRatings, cs: cs),
-      _TraktMetricTile(value: '${traktSubMapInt(b, 'comments')}', label: l10n.statTraktComments, cs: cs),
+      _TraktMetricTile(
+        value: '${traktSubMapInt(b, 'collected')}',
+        label: l10n.statTraktCollected,
+        cs: cs,
+      ),
+      _TraktMetricTile(
+        value: '${traktSubMapInt(b, 'ratings')}',
+        label: l10n.statTraktRatings,
+        cs: cs,
+      ),
+      _TraktMetricTile(
+        value: '${traktSubMapInt(b, 'comments')}',
+        label: l10n.statTraktComments,
+        cs: cs,
+      ),
     ];
   }
 }
@@ -322,10 +433,10 @@ class _TraktBucketBlock extends StatelessWidget {
         Text(
           title,
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: accent,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.2,
-              ),
+            color: accent,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.2,
+          ),
         ),
         const SizedBox(height: 12),
         LayoutBuilder(
@@ -335,9 +446,7 @@ class _TraktBucketBlock extends StatelessWidget {
             return Wrap(
               spacing: gap,
               runSpacing: 14,
-              children: tiles
-                  .map((e) => SizedBox(width: w, child: e))
-                  .toList(),
+              children: tiles.map((e) => SizedBox(width: w, child: e)).toList(),
             );
           },
         ),
@@ -422,7 +531,10 @@ class ProfileStatsGenreBar extends StatelessWidget {
         children: [
           SizedBox(
             width: 90,
-            child: Text(genre, style: TextStyle(fontSize: 12, color: cs.onSurface)),
+            child: Text(
+              genre,
+              style: TextStyle(fontSize: 12, color: cs.onSurface),
+            ),
           ),
           Expanded(
             child: ClipRRect(
@@ -438,9 +550,11 @@ class ProfileStatsGenreBar extends StatelessWidget {
           const SizedBox(width: 8),
           SizedBox(
             width: 30,
-            child: Text('$count',
-                textAlign: TextAlign.end,
-                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+            child: Text(
+              '$count',
+              textAlign: TextAlign.end,
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+            ),
           ),
         ],
       ),
@@ -449,7 +563,11 @@ class ProfileStatsGenreBar extends StatelessWidget {
 }
 
 class ProfileTraktFavCard extends StatelessWidget {
-  const ProfileTraktFavCard({super.key, required this.media, required this.isShow});
+  const ProfileTraktFavCard({
+    super.key,
+    required this.media,
+    required this.isShow,
+  });
   final Map<String, dynamic> media;
   final bool isShow;
 
@@ -457,17 +575,16 @@ class ProfileTraktFavCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final title = media['title'] as Map<String, dynamic>? ?? {};
-    final name = (title['english'] as String?) ??
-        (title['romaji'] as String?) ??
-        '';
+    final name =
+        (title['english'] as String?) ?? (title['romaji'] as String?) ?? '';
     final cover = (media['coverImage'] as Map?)?['large'] as String?;
     final id = (media['id'] as num?)?.toInt();
 
     return GestureDetector(
       onTap: id != null
           ? () => isShow
-              ? context.push('/trakt-show/$id')
-              : context.push('/trakt-movie/$id')
+                ? context.push('/trakt-show/$id')
+                : context.push('/trakt-movie/$id')
           : null,
       child: SizedBox(
         width: 100,
@@ -486,7 +603,9 @@ class ProfileTraktFavCard extends StatelessWidget {
                       width: 100,
                       height: 130,
                       color: cs.surfaceContainerHighest,
-                      child: Icon(isShow ? Icons.tv_rounded : Icons.movie_rounded),
+                      child: Icon(
+                        isShow ? Icons.tv_rounded : Icons.movie_rounded,
+                      ),
                     ),
             ),
             const SizedBox(height: 4),

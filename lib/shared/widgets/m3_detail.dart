@@ -103,8 +103,7 @@ class M3DetailHero extends StatelessWidget {
                             fit: BoxFit.cover,
                           )
                         : null,
-                    color:
-                        banner == null ? cs.surfaceContainerHighest : null,
+                    color: banner == null ? cs.surfaceContainerHighest : null,
                   ),
                   foregroundDecoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -211,11 +210,7 @@ class M3DetailHero extends StatelessWidget {
 /// Displays a small chevron affordance (Material 3 expressive) when collapsed
 /// and overflowing, so users discover the interaction.
 class M3MarqueeText extends StatefulWidget {
-  const M3MarqueeText({
-    super.key,
-    required this.text,
-    required this.style,
-  });
+  const M3MarqueeText({super.key, required this.text, required this.style});
 
   final String text;
   final TextStyle style;
@@ -251,8 +246,9 @@ class _M3MarqueeTextState extends State<M3MarqueeText> {
         const chevronSize = 22.0;
         const chevronGap = 4.0;
         final available = constraints.maxWidth;
-        final overflowsCollapsed =
-            _overflows(available - chevronSize - chevronGap);
+        final overflowsCollapsed = _overflows(
+          available - chevronSize - chevronGap,
+        );
 
         if (!overflowsCollapsed) {
           // Fits in a single line — render plain text, no interactivity.
@@ -269,50 +265,45 @@ class _M3MarqueeTextState extends State<M3MarqueeText> {
           child: InkWell(
             borderRadius: BorderRadius.circular(8),
             onTap: () => setState(() => _expanded = !_expanded),
-            child: AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topLeft,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        widget.text,
-                        maxLines: _expanded ? null : 1,
-                        overflow: _expanded
-                            ? TextOverflow.visible
-                            : TextOverflow.ellipsis,
-                        softWrap: _expanded,
-                        style: widget.style,
-                      ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.text,
+                      maxLines: _expanded ? null : 1,
+                      overflow: _expanded
+                          ? TextOverflow.visible
+                          : TextOverflow.ellipsis,
+                      softWrap: _expanded,
+                      style: widget.style,
                     ),
-                    const SizedBox(width: chevronGap),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: AnimatedRotation(
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutCubic,
-                        turns: _expanded ? 0.5 : 0,
-                        child: Container(
-                          width: chevronSize,
-                          height: chevronSize,
-                          decoration: BoxDecoration(
-                            color: cs.surfaceContainerHighest,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            size: 16,
-                            color: cs.onSurfaceVariant,
-                          ),
+                  ),
+                  const SizedBox(width: chevronGap),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: AnimatedRotation(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      turns: _expanded ? 0.5 : 0,
+                      child: Container(
+                        width: chevronSize,
+                        height: chevronSize,
+                        decoration: BoxDecoration(
+                          color: cs.surfaceContainerHighest,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 16,
+                          color: cs.onSurfaceVariant,
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -433,10 +424,7 @@ class M3SectionHeader extends StatelessWidget {
             color: cs.onSurface,
           ),
         ),
-        if (trailing != null) ...[
-          const Spacer(),
-          trailing!,
-        ],
+        if (trailing != null) ...[const Spacer(), trailing!],
       ],
     );
   }

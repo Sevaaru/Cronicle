@@ -7,6 +7,16 @@ import 'package:flutter/services.dart';
 /// Sized to fit the M3-expressive pill with comfortable touch targets.
 const kGlassBottomNavContentHeight = 72.0;
 
+const _kBarTopGap = 4.0;
+
+double _barBottomGap(double bottomSafeInset) =>
+    bottomSafeInset > 0 ? bottomSafeInset : 10;
+
+/// Full height the floating bar takes from the bottom edge, including the
+/// gap above it and the system gesture area below it.
+double glassBottomNavHeight(double bottomSafeInset) =>
+    _kBarTopGap + kGlassBottomNavContentHeight + _barBottomGap(bottomSafeInset);
+
 /// Material 3 *expressive* style bottom navigation:
 ///  - Floating pill bar with frosted-glass blur and soft shadow.
 ///  - Selected item morphs into a horizontal pill (icon + label) using
@@ -45,10 +55,10 @@ class GlassBottomNav extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(
         12,
-        4,
+        _kBarTopGap,
         12,
         // Lift the floating bar above the system gesture area.
-        bottomInset > 0 ? bottomInset : 10,
+        _barBottomGap(bottomInset),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(28),

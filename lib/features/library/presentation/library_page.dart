@@ -17,6 +17,7 @@ import 'package:cronicle/features/books/domain/book_progress_calculator.dart';
 import 'package:cronicle/features/library/presentation/anilist_sync_service.dart';
 import 'package:cronicle/features/library/presentation/anime_library_airing_refresh.dart';
 import 'package:cronicle/features/library/domain/anime_airing_progress.dart';
+import 'package:cronicle/features/library/domain/completion_progress.dart';
 import 'package:cronicle/features/library/presentation/library_providers.dart';
 import 'package:cronicle/features/library/presentation/trakt_sync_service.dart';
 import 'package:cronicle/features/trakt/data/trakt_library_remote_sync.dart';
@@ -958,12 +959,13 @@ class _EntryCard extends StatelessWidget {
   final MediaKind? selectedKind;
 
   String? _progressText(AppLocalizations l10n, MediaKind kind) {
+    if (CompletionProgress.isSingleUnit(kind, entry.totalEpisodes)) return null;
     if (kind == MediaKind.book) {
       final label = BookProgressCalculator.getShortProgressLabel(entry, l10n);
       return label.isEmpty ? null : label;
     }
     final label = AnimeAiringProgress.watchedProgressLabel(
-      progress: entry.progress,
+      progress: _shownProgress(entry),
       totalEpisodes: entry.totalEpisodes,
       releasedEpisodes: entry.releasedEpisodes,
       mediaKindCode: entry.kind,
@@ -980,14 +982,7 @@ class _EntryCard extends StatelessWidget {
     final kind = MediaKind.fromCode(entry.kind);
     final canNavigate = _libraryEntryHasDetailPage(entry);
     final status = entry.status.toUpperCase();
-    final showProgressButton =
-        (kind == MediaKind.anime ||
-            kind == MediaKind.manga ||
-            kind == MediaKind.book ||
-            (kind == MediaKind.tv &&
-                entry.totalEpisodes != null &&
-                entry.totalEpisodes! > 0)) &&
-        status == 'CURRENT';
+    final showProgressButton = _showsIncrement(entry, kind);
 
     final accent = _kindColor(kind, cs);
     final orange = nervOrange(brightness);
@@ -1774,18 +1769,35 @@ class _IncrementButtonState extends State<_IncrementButton>
   }
 }
 
+/// The +1 only makes sense for in-progress entries with a counter.
+bool _showsIncrement(LibraryEntry entry, MediaKind kind) {
+  if (entry.status.toUpperCase() != 'CURRENT') return false;
+  if (CompletionProgress.isSingleUnit(kind, entry.totalEpisodes)) return false;
+  return switch (kind) {
+    MediaKind.anime || MediaKind.manga || MediaKind.book => true,
+    MediaKind.tv => (entry.totalEpisodes ?? 0) > 0,
+    _ => false,
+  };
+}
+
+int? _shownProgress(LibraryEntry entry) =>
+    CompletionProgress.lockedProgress(entry.status, entry.totalEpisodes) ??
+    entry.progress;
+
 /// Returns 0..1 progress for the entry, or null when no meaningful total exists.
 double? _progressFraction(LibraryEntry entry, MediaKind kind) {
-  final progress = entry.progress ?? 0;
+  if (CompletionProgress.isSingleUnit(kind, entry.totalEpisodes)) return null;
   if (kind == MediaKind.book) {
     final cap = BookProgressCalculator.getIncrementCap(entry);
     if (cap == null || cap <= 0) return null;
+    if (CompletionProgress.isCompleted(entry.status)) return 1;
     final mode = BookProgressCalculator.getTrackingMode(entry);
     final current = mode == BookTrackingMode.chapters
         ? (entry.currentChapter ?? 0)
-        : progress;
+        : (entry.progress ?? 0);
     return (current / cap).clamp(0.0, 1.0);
   }
+  final progress = _shownProgress(entry) ?? 0;
   final total = entry.totalEpisodes;
   if (total == null || total <= 0) return null;
   return (progress / total).clamp(0.0, 1.0);
@@ -2130,14 +2142,7 @@ class _GridEntryTile extends StatelessWidget {
     final progress = _progressFraction(entry, kind);
     final l10n = AppLocalizations.of(context)!;
     final airing = _animeAiringLabel(entry, l10n);
-    final showIncrement =
-        (kind == MediaKind.anime ||
-            kind == MediaKind.manga ||
-            kind == MediaKind.book ||
-            (kind == MediaKind.tv &&
-                entry.totalEpisodes != null &&
-                entry.totalEpisodes! > 0)) &&
-        entry.status == 'CURRENT';
+    final showIncrement = _showsIncrement(entry, kind);
 
     return AspectRatio(
       aspectRatio: 1 / ratio,

@@ -1,6 +1,9 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import 'package:cronicle/shared/widgets/eva_style.dart';
+import 'package:cronicle/shared/widgets/signal_style.dart';
+
 class ProfileFavPreviewThumb {
   const ProfileFavPreviewThumb({this.imageUrl, required this.fallbackIcon});
 
@@ -8,52 +11,10 @@ class ProfileFavPreviewThumb {
   final IconData fallbackIcon;
 }
 
-class _FavoritesCountChip extends StatelessWidget {
-  const _FavoritesCountChip({required this.count, required this.accent});
-
-  final int count;
-  final Color accent;
-
-  static double get _side => ProfileFavoritesPreviewRow.thumbHeight;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: _side,
-      height: _side,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: accent.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: accent.withValues(alpha: 0.35)),
-        ),
-        child: Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                '$count',
-                maxLines: 1,
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
-                  height: 1,
-                  color: accent.withValues(alpha: 0.95),
-                  letterSpacing: -0.4,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class ProfileFavoritesPreviewRow extends StatelessWidget {
   const ProfileFavoritesPreviewRow({
     super.key,
+    required this.index,
     required this.icon,
     required this.iconColor,
     required this.title,
@@ -62,6 +23,7 @@ class ProfileFavoritesPreviewRow extends StatelessWidget {
     required this.onTap,
   });
 
+  final int index;
   final IconData icon;
   final Color iconColor;
   final String title;
@@ -76,80 +38,84 @@ class ProfileFavoritesPreviewRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final orange = nervOrange(Theme.of(context).brightness);
+    return SignalSurface(
+      onTap: onTap,
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(icon, size: 22, color: iconColor),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                        height: 1.25,
-                      ),
-                    ),
-                  ),
-                  Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant, size: 24),
-                ],
+              Text(
+                signalIndex(index),
+                style: signalFont(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                  color: orange,
+                ),
               ),
-              const SizedBox(height: 10),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  _FavoritesCountChip(count: count, accent: iconColor),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, c) {
-                        if (thumbs.isEmpty) {
-                          return const SizedBox(height: thumbHeight);
-                        }
-                        final w = c.maxWidth;
-                        final slot = thumbWidth + _thumbGap;
-                        var maxSlots = w > 0 ? ((w + _thumbGap) / slot).floor() : 1;
-                        if (maxSlots < 1) maxSlots = 1;
-                        final n = maxSlots.clamp(1, thumbs.length);
-                        final hidden = thumbs.length - n;
-                        final cellW = n > 0 ? (w - (n - 1) * _thumbGap) / n : thumbWidth;
-                        return SizedBox(
-                          height: thumbHeight,
-                          child: Row(
-                            children: [
-                              for (var i = 0; i < n; i++) ...[
-                                if (i > 0) const SizedBox(width: _thumbGap),
-                                SizedBox(
-                                  width: cellW,
-                                  height: thumbHeight,
-                                  child: _ThumbCell(
-                                    thumb: thumbs[i],
-                                    colorScheme: cs,
-                                    showMoreBadge: i == n - 1 && hidden > 0,
-                                    moreCount: hidden,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        );
-                      },
-                    ),
+              const SizedBox(width: 6),
+              Icon(icon, size: 14, color: iconColor),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '// ${title.toUpperCase()}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: signalFont(
+                    fontSize: 11,
+                    letterSpacing: 1.1,
+                    color: cs.onSurfaceVariant,
                   ),
-                ],
+                ),
+              ),
+              Text(
+                '$count',
+                style: signalFont(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
+                  color: orange,
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_sharp,
+                color: cs.onSurfaceVariant,
+                size: 22,
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 10),
+          if (thumbs.isEmpty)
+            const SizedBox(height: thumbHeight)
+          else
+            SizedBox(
+              height: thumbHeight,
+              child: Row(
+                children: [
+                  for (
+                    var i = 0;
+                    i < (thumbs.length < 5 ? thumbs.length : 5);
+                    i++
+                  ) ...[
+                    if (i > 0) const SizedBox(width: _thumbGap),
+                    Expanded(
+                      child: _ThumbCell(
+                        thumb: thumbs[i],
+                        colorScheme: cs,
+                        showMoreBadge:
+                            i == (thumbs.length < 5 ? thumbs.length : 5) - 1 &&
+                            thumbs.length > 5,
+                        moreCount: thumbs.length - 5,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -182,8 +148,10 @@ class _ThumbCell extends StatelessWidget {
           )
         : _fallbackBox(colorScheme, t.fallbackIcon);
 
-    final image = ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+    final image = Material(
+      color: colorScheme.surfaceContainerHighest,
+      shape: signalChamfer(8, radius: 3, bevelBottomLeft: false),
+      clipBehavior: Clip.antiAlias,
       child: SizedBox.expand(child: child),
     );
 
@@ -200,25 +168,15 @@ class _ThumbCell extends StatelessWidget {
           right: 2,
           bottom: 2,
           child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: colorScheme.surface.withValues(alpha: 0.92),
-              borderRadius: BorderRadius.circular(6),
-              boxShadow: [
-                BoxShadow(
-                  color: colorScheme.shadow.withValues(alpha: 0.2),
-                  blurRadius: 4,
-                  offset: const Offset(0, 1),
-                ),
-              ],
-            ),
+            decoration: BoxDecoration(color: const Color(0xE6101014)),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
               child: Text(
                 '+$moreCount',
-                style: TextStyle(
+                style: signalFont(
                   fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  color: colorScheme.onSurface,
+                  letterSpacing: 0.4,
+                  color: Colors.white,
                 ),
               ),
             ),

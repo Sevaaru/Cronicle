@@ -11,7 +11,9 @@ class ProfileTraktExtras {
 }
 
 @riverpod
-Future<ProfileTraktExtras?> profileTraktExtras(ProfileTraktExtrasRef ref) async {
+Future<ProfileTraktExtras?> profileTraktExtras(
+  ProfileTraktExtrasRef ref,
+) async {
   final session = await ref.watch(traktSessionProvider.future);
   if (!session.connected || (session.userSlug ?? '').isEmpty) {
     return null;

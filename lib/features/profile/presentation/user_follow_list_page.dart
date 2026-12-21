@@ -102,8 +102,9 @@ class _UserFollowListPageState extends ConsumerState<UserFollowListPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final title =
-        widget.followers ? l10n.anilistProfileFollowers : l10n.anilistProfileFollowing;
+    final title = widget.followers
+        ? l10n.anilistProfileFollowers
+        : l10n.anilistProfileFollowing;
 
     return Scaffold(
       appBar: AppBar(
@@ -161,12 +162,14 @@ class _UserFollowListPageState extends ConsumerState<UserFollowListPage> {
         final u = _users[i];
         final id = u['id'] as int?;
         final name = u['name'] as String? ?? '';
-        final avatar = (u['avatar'] as Map?)?['large'] as String? ??
+        final avatar =
+            (u['avatar'] as Map?)?['large'] as String? ??
             (u['avatar'] as Map?)?['medium'] as String?;
         return ListTile(
           leading: CircleAvatar(
-            backgroundImage:
-                avatar != null ? CachedNetworkImageProvider(avatar) : null,
+            backgroundImage: avatar != null
+                ? CachedNetworkImageProvider(avatar)
+                : null,
             child: avatar == null
                 ? Text(name.isNotEmpty ? name[0].toUpperCase() : '?')
                 : null,

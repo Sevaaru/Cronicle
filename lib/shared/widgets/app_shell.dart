@@ -115,20 +115,48 @@ class _AppShellState extends ConsumerState<AppShell>
     );
 
     return Scaffold(
-      body: _NavFadeThrough(
-        index: widget.currentIndex,
-        child: widget.child,
+      body: _FloatingNavBody(
+        keyboardInset: MediaQuery.viewInsetsOf(context).bottom,
+        navBar: _cartridgeCtrl == null
+            ? navBar
+            : _NavCartridgeIntro(controller: _cartridgeCtrl!, child: navBar),
+        child: _NavFadeThrough(index: widget.currentIndex, child: widget.child),
       ),
-      // The navbar is a floating pill: let the body paint behind it so the
-      // surrounding area shows the page background instead of the scaffold
-      // background as opaque rectangles around the rounded corners.
-      extendBody: true,
-      bottomNavigationBar: _cartridgeCtrl == null
-          ? navBar
-          : _NavCartridgeIntro(
-              controller: _cartridgeCtrl!,
-              child: navBar,
-            ),
+    );
+  }
+}
+
+/// `Scaffold.extendBody` done by hand: pages get the bar height as bottom
+/// padding and the bar hides behind the keyboard. The real `extendBody` puts
+/// the body in a LayoutBuilder, and moving the GlobalKey'd shell Navigator
+/// inside it during layout throws "_RenderLayoutBuilder was mutated".
+class _FloatingNavBody extends StatelessWidget {
+  const _FloatingNavBody({
+    required this.keyboardInset,
+    required this.navBar,
+    required this.child,
+  });
+
+  final double keyboardInset;
+  final Widget navBar;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final navHeight = glassBottomNavHeight(media.padding.bottom);
+    final showNav = keyboardInset <= navHeight;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        MediaQuery(
+          data: media.copyWith(
+            padding: media.padding.copyWith(bottom: showNav ? navHeight : 0),
+          ),
+          child: child,
+        ),
+        if (showNav) Positioned(left: 0, right: 0, bottom: 0, child: navBar),
+      ],
     );
   }
 }

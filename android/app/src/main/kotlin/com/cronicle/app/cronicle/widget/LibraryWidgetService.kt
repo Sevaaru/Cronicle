@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Build
 import android.util.Log
+import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import com.cronicle.app.cronicle.R
@@ -71,11 +72,12 @@ private class LibraryRemoteViewsFactory(
         val posterUrl = row["posterUrl"] as? String
 
         val (current, total) = LibraryProgress.compute(row, kind)
+        val singleUnit = LibraryProgress.isSingleUnit(row, kind)
 
         return if (useCardLayout) {
-            buildCardView(position, kind, title, externalId, posterUrl, current, total)
+            buildCardView(position, kind, title, externalId, posterUrl, current, total, singleUnit)
         } else {
-            buildListItemView(position, kind, title, externalId, posterUrl, current, total)
+            buildListItemView(position, kind, title, externalId, posterUrl, current, total, singleUnit)
         }
     }
 
@@ -90,6 +92,7 @@ private class LibraryRemoteViewsFactory(
         posterUrl: String?,
         current: Int,
         total: Int?,
+        singleUnit: Boolean,
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_library_card)
         val accent = LibraryProgress.kindAccent(kind)
@@ -110,6 +113,10 @@ private class LibraryRemoteViewsFactory(
             R.id.widget_card_progress,
             LibraryProgress.label(strings, kind, current, total),
         )
+        views.setViewVisibility(
+            R.id.widget_card_progress,
+            if (singleUnit) View.GONE else View.VISIBLE,
+        )
 
         val poster = LibraryPosterCache.load(context, posterUrl, 360, 360)
         if (poster != null) {
@@ -128,7 +135,7 @@ private class LibraryRemoteViewsFactory(
         views.setOnClickFillInIntent(R.id.widget_card_progress, openExtras)
         views.setOnClickFillInIntent(R.id.widget_card_kind, openExtras)
 
-        bindProgressAction(views, R.id.widget_card_plus, kind, externalId)
+        bindProgressAction(views, R.id.widget_card_plus, kind, externalId, singleUnit)
 
         return views
     }
@@ -142,6 +149,7 @@ private class LibraryRemoteViewsFactory(
         posterUrl: String?,
         current: Int,
         total: Int?,
+        singleUnit: Boolean,
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_library_item)
         val accent = LibraryProgress.kindAccent(kind)
@@ -167,6 +175,9 @@ private class LibraryRemoteViewsFactory(
             R.id.widget_item_progress, 100,
             LibraryProgress.percent(current, total), false,
         )
+        val counterVisibility = if (singleUnit) View.GONE else View.VISIBLE
+        views.setViewVisibility(R.id.widget_item_progress_text, counterVisibility)
+        views.setViewVisibility(R.id.widget_item_progress, counterVisibility)
 
         // Portada (descarga + caché en proceso).
         val poster = LibraryPosterCache.load(context, posterUrl, 200, 280)
@@ -185,7 +196,7 @@ private class LibraryRemoteViewsFactory(
         // Whole row opens the entry, so its ripple background shows the tap.
         views.setOnClickFillInIntent(R.id.widget_item_card, openExtras)
 
-        bindProgressAction(views, R.id.widget_item_plus, kind, externalId)
+        bindProgressAction(views, R.id.widget_item_plus, kind, externalId, singleUnit)
 
         return views
     }
@@ -203,17 +214,18 @@ private class LibraryRemoteViewsFactory(
     }
 
     /**
-     * Games have no episode count: the button finishes them instead of adding
-     * hours. Icon and description are always set because the host recycles
-     * row views, so a game's tick would otherwise stay on other kinds.
+     * Games and movies have no episode count: the button finishes them instead
+     * of adding one. Icon and description are always set because
+     * the host recycles row views, so a tick would otherwise stay on other kinds.
      */
     private fun bindProgressAction(
         views: RemoteViews,
         buttonId: Int,
         kind: Int,
         externalId: String,
+        singleUnit: Boolean,
     ) {
-        val completes = kind == LibraryProgress.KIND_GAME
+        val completes = singleUnit || kind == LibraryProgress.KIND_GAME
         views.setImageViewResource(
             buttonId,
             if (completes) R.drawable.widget_ic_check else R.drawable.widget_ic_plus,

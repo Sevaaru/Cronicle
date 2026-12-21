@@ -6,6 +6,7 @@ import 'package:cronicle/features/settings/presentation/library_kind_layout_noti
 import 'package:cronicle/features/settings/presentation/search_filter_layout_notifier.dart';
 import 'package:cronicle/l10n/app_localizations.dart';
 import 'package:cronicle/shared/models/media_kind.dart';
+import 'package:cronicle/shared/widgets/glass_bottom_nav.dart';
 
 String _feedFilterTitle(String id, AppLocalizations l10n) => switch (id) {
       'feed' => l10n.filterFeed,
@@ -46,7 +47,12 @@ class FeedFilterLayoutEditorPage extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          kGlassBottomNavContentHeight + 24,
+        ),
         children: [
           Text(
             l10n.settingsCustomizeFeedFiltersDesc,
@@ -126,7 +132,12 @@ class LibraryKindLayoutEditorPage extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          kGlassBottomNavContentHeight + 24,
+        ),
         children: [
           Text(
             l10n.settingsCustomizeLibraryKindsDesc,
@@ -227,7 +238,12 @@ class SearchFilterLayoutEditorPage extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          kGlassBottomNavContentHeight + 24,
+        ),
         children: [
           Text(
             l10n.settingsCustomizeSearchFiltersDesc,

@@ -8,7 +8,7 @@ One library for the stuff you watch, read and play. Anime, manga, movies, shows,
 
 [![Download](https://img.shields.io/badge/Download-latest%20release-007ACC?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Sevaaru/Cronicle/releases/latest)
 
-**v2.1.11** · build 71
+**v2.1.12** · build 72
 
 Android phone and tablet · Wear OS companion · home screen widget
 Android 8.0+ · Wear OS 3+
@@ -71,7 +71,7 @@ Discover is a feed of whatever categories you leave on, with a "surprise me" but
 
 ## Install
 
-1. Grab the latest APK from the [releases page](https://github.com/Sevaaru/Cronicle/releases/latest). Current phone build is `v2.1.11`.
+1. Grab the latest APK from the [releases page](https://github.com/Sevaaru/Cronicle/releases/latest). Current phone build is `v2.1.12`.
 2. Android will complain about installing from this source. That's normal. Allow it.
 3. Watch, if you care: install `Cronicle-wear-v1.1.2.apk` from the same kind of release, signed with the same key.
 

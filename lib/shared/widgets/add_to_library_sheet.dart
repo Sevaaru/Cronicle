@@ -13,6 +13,7 @@ import 'package:cronicle/features/anime/presentation/anime_providers.dart';
 import 'package:cronicle/features/books/domain/book_progress_calculator.dart';
 import 'package:cronicle/features/books/presentation/book_providers.dart';
 import 'package:cronicle/features/library/domain/anime_airing_progress.dart';
+import 'package:cronicle/features/library/domain/completion_progress.dart';
 import 'package:cronicle/features/library/domain/repeat_count_rules.dart';
 import 'package:cronicle/features/library/presentation/library_providers.dart';
 import 'package:cronicle/features/settings/presentation/app_defaults_notifier.dart';
@@ -536,6 +537,15 @@ class _AddToLibrarySheetState extends ConsumerState<_AddToLibrarySheet>
   bool get _isGame => widget.kind == MediaKind.game;
   bool get _isMovie => widget.kind == MediaKind.movie;
   bool get _isBook => widget.kind == MediaKind.book;
+  bool get _isSingleUnit => CompletionProgress.isSingleUnit(
+    widget.kind,
+    widget.existingEntry?.totalEpisodes ??
+        (widget.item['episodes'] as num?)?.toInt(),
+  );
+  bool get _tracksChapters =>
+      _isBook && _bookTrackingMode == BookTrackingMode.chapters;
+  int? get _bookChapterTotal =>
+      int.tryParse(_totalChaptersOverrideCtrl.text) ?? _totalChaptersFromApi;
 
   List<(String, IconData)> get _statusData => switch (widget.kind) {
     MediaKind.manga => _mangaStatusData,
@@ -651,8 +661,11 @@ class _AddToLibrarySheetState extends ConsumerState<_AddToLibrarySheet>
   }
 
   void _save() {
-    var progress = int.tryParse(_progressCtrl.text);
-    if (widget.kind == MediaKind.anime && progress != null) {
+    var progress = _isSingleUnit
+        ? CompletionProgress.singleUnitProgress(_status)
+        : CompletionProgress.lockedProgress(_status, _totalCount) ??
+              int.tryParse(_progressCtrl.text);
+    if (widget.kind == MediaKind.anime && !_isSingleUnit && progress != null) {
       final max =
           AnimeAiringProgress.maxProgressForStoredAnime(
             totalEpisodes:
@@ -668,7 +681,12 @@ class _AddToLibrarySheetState extends ConsumerState<_AddToLibrarySheet>
       if (max != null && progress > max) progress = max;
     }
     final notes = _notesCtrl.text.trim();
-    final chapter = int.tryParse(_chapterCtrl.text) ?? 0;
+    final chapter =
+        (_tracksChapters
+            ? CompletionProgress.lockedProgress(_status, _bookChapterTotal)
+            : null) ??
+        int.tryParse(_chapterCtrl.text) ??
+        0;
     Navigator.of(context).pop(
       _AddResult(
         status: _status,
@@ -889,8 +907,6 @@ class _AddToLibrarySheetState extends ConsumerState<_AddToLibrarySheet>
         ? _bookProgressLabel(l10n)
         : _isManga
         ? l10n.addToListChapters
-        : _isMovie
-        ? l10n.addToListMovieProgress
         : l10n.addToListEpisodes;
     final accent = entryKindAccent(widget.kind);
     final scoring = ref.watch(scoringSystemSettingProvider);
@@ -1007,45 +1023,51 @@ class _AddToLibrarySheetState extends ConsumerState<_AddToLibrarySheet>
                             ),
                           ),
                         ),
-                      section(
-                        icon: _isGame
-                            ? Icons.timer_rounded
-                            : Icons.speed_rounded,
-                        title: countLabel,
-                        child: SignalCounter(
-                          controller: _progressCtrl,
-                          accent: accent,
+                      if (!_isSingleUnit)
+                        section(
+                          icon: _isGame
+                              ? Icons.timer_rounded
+                              : Icons.speed_rounded,
                           title: countLabel,
-                          tapHint: l10n.entrySheetTapToType,
-                          max: total,
-                          maxLabel: l10n.addToListMax,
-                          onMax: total == null
-                              ? null
-                              : () {
-                                  _progressCtrl.text = '$total';
-                                  _selectStatus('COMPLETED');
-                                },
-                          footer:
-                              _isBook &&
-                                  _bookTrackingMode == BookTrackingMode.pages &&
-                                  total != null
-                              ? (current) => total - current > 0
-                                    ? Text(
-                                        l10n.libraryPagesRemaining(
-                                          total - current,
-                                        ),
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: accent,
-                                        ),
-                                      )
-                                    : const SizedBox()
-                              : null,
+                          child: SignalCounter(
+                            controller: _progressCtrl,
+                            accent: accent,
+                            title: countLabel,
+                            tapHint: l10n.entrySheetTapToType,
+                            lockedValue: CompletionProgress.lockedProgress(
+                              _status,
+                              total,
+                            ),
+                            lockedHint: l10n.entrySheetCompletedLocked,
+                            max: total,
+                            maxLabel: l10n.addToListMax,
+                            onMax: total == null
+                                ? null
+                                : () {
+                                    _progressCtrl.text = '$total';
+                                    _selectStatus('COMPLETED');
+                                  },
+                            footer:
+                                _isBook &&
+                                    _bookTrackingMode ==
+                                        BookTrackingMode.pages &&
+                                    total != null
+                                ? (current) => total - current > 0
+                                      ? Text(
+                                          l10n.libraryPagesRemaining(
+                                            total - current,
+                                          ),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: accent,
+                                          ),
+                                        )
+                                      : const SizedBox()
+                                : null,
+                          ),
                         ),
-                      ),
-                      if (_isBook &&
-                          _bookTrackingMode == BookTrackingMode.chapters)
+                      if (_tracksChapters)
                         section(
                           icon: Icons.format_list_numbered_rounded,
                           title: l10n.bookChapterProgress,
@@ -1054,7 +1076,12 @@ class _AddToLibrarySheetState extends ConsumerState<_AddToLibrarySheet>
                             accent: accent,
                             title: l10n.bookChapterProgress,
                             tapHint: l10n.entrySheetTapToType,
-                            max: int.tryParse(_totalChaptersOverrideCtrl.text),
+                            lockedValue: CompletionProgress.lockedProgress(
+                              _status,
+                              _bookChapterTotal,
+                            ),
+                            lockedHint: l10n.entrySheetCompletedLocked,
+                            max: _bookChapterTotal,
                           ),
                         ),
                       section(

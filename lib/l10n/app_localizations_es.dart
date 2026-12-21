@@ -1137,9 +1137,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get addToListSave => 'Guardar';
 
   @override
-  String get addToListMovieProgress => 'Vista (0–1)';
-
-  @override
   String get addToListRepeatWatch => 'Veces revisto';
 
   @override
@@ -1163,6 +1160,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get entrySheetTapToType => 'Toca para escribir el número';
+
+  @override
+  String get entrySheetCompletedLocked =>
+      'Completado cuenta todo. Cambia el estado para editarlo.';
 
   @override
   String addToListRepeatSummary(int count) {

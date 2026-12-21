@@ -18,11 +18,7 @@ import 'package:cronicle/shared/widgets/fullscreen_image_viewer.dart';
 import 'package:cronicle/shared/widgets/library_insert_animation.dart';
 
 class MediaDetailPage extends ConsumerWidget {
-  const MediaDetailPage({
-    super.key,
-    required this.mediaId,
-    required this.kind,
-  });
+  const MediaDetailPage({super.key, required this.mediaId, required this.kind});
 
   final int mediaId;
   final MediaKind kind;
@@ -72,8 +68,9 @@ class _DetailContentState extends State<_DetailContent> {
       final r = t['rank'] as int?;
       return r != null && r >= 46;
     }).toList();
-    filtered.sort((a, b) =>
-        ((b['rank'] as int?) ?? 0).compareTo((a['rank'] as int?) ?? 0));
+    filtered.sort(
+      (a, b) => ((b['rank'] as int?) ?? 0).compareTo((a['rank'] as int?) ?? 0),
+    );
     return filtered.take(28).toList();
   }
 
@@ -97,13 +94,13 @@ class _DetailContentState extends State<_DetailContent> {
     final colorScheme = Theme.of(context).colorScheme;
     final title = media['title'] as Map<String, dynamic>? ?? {};
     final coverImage = media['coverImage'] as Map<String, dynamic>? ?? {};
-    final name = (title['english'] as String?) ??
-        (title['romaji'] as String?) ??
-        '';
+    final name =
+        (title['english'] as String?) ?? (title['romaji'] as String?) ?? '';
     final nativeTitle = title['native'] as String?;
     final romajiTitle = title['romaji'] as String?;
     final banner = media['bannerImage'] as String?;
-    final poster = (coverImage['extraLarge'] as String?) ??
+    final poster =
+        (coverImage['extraLarge'] as String?) ??
         (coverImage['large'] as String?);
     final description = media['description'] as String?;
     final score = media['averageScore'] as int?;
@@ -134,237 +131,303 @@ class _DetailContentState extends State<_DetailContent> {
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
-        statusBarIconBrightness: (banner != null || isDark) ? Brightness.light : Brightness.dark,
-        statusBarBrightness: (banner != null || isDark) ? Brightness.dark : Brightness.light,
+        statusBarIconBrightness: (banner != null || isDark)
+            ? Brightness.light
+            : Brightness.dark,
+        statusBarBrightness: (banner != null || isDark)
+            ? Brightness.dark
+            : Brightness.light,
       ),
       child: CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: _MediaHeroHeader(
-            name: name,
-            romajiTitle: romajiTitle,
-            nativeTitle: nativeTitle,
-            banner: banner,
-            poster: poster,
-            format: format,
-            status: status,
-            isAdult: isAdult,
-            l10n: l10n,
+        slivers: [
+          SliverToBoxAdapter(
+            child: _MediaHeroHeader(
+              name: name,
+              romajiTitle: romajiTitle,
+              nativeTitle: nativeTitle,
+              banner: banner,
+              poster: poster,
+              format: format,
+              status: status,
+              isAdult: isAdult,
+              l10n: l10n,
+            ),
           ),
-        ),
 
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 12),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 12),
 
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (media['id'] != null) _MediaFavoriteToggle(media: media),
-                    if (media['id'] != null) const SizedBox(width: 8),
-                    Expanded(
-                      child: _AddToLibraryButton(media: media, kind: kind),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (media['id'] != null)
+                        _MediaFavoriteToggle(media: media),
+                      if (media['id'] != null) const SizedBox(width: 8),
+                      Expanded(
+                        child: _AddToLibraryButton(media: media, kind: kind),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  if (score != null || meanScore != null)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          if (score != null)
+                            _StatColumn(
+                              Icons.star,
+                              Colors.amber.shade600,
+                              '$score%',
+                              l10n.statMeanScore,
+                            ),
+                          if (meanScore != null && meanScore != score)
+                            _StatColumn(
+                              Icons.bar_chart,
+                              colorScheme.primary,
+                              '$meanScore%',
+                              l10n.statMeanScore,
+                            ),
+                          if (popularity != null)
+                            _StatColumn(
+                              Icons.trending_up,
+                              Colors.teal,
+                              _formatNumber(popularity),
+                              l10n.statPopularity,
+                            ),
+                          if (favourites != null)
+                            _StatColumn(
+                              Icons.favorite,
+                              Colors.redAccent,
+                              _formatNumber(favourites),
+                              l10n.statFavourites,
+                            ),
+                        ],
+                      ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 12),
 
-                if (score != null || meanScore != null)
                   Container(
+                    width: double.infinity,
                     margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
                     decoration: BoxDecoration(
                       color: colorScheme.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(22),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (score != null)
-                          _StatColumn(Icons.star, Colors.amber.shade600, '$score%', l10n.statMeanScore),
-                        if (meanScore != null && meanScore != score)
-                          _StatColumn(Icons.bar_chart, colorScheme.primary, '$meanScore%', l10n.statMeanScore),
-                        if (popularity != null)
-                          _StatColumn(Icons.trending_up, Colors.teal, _formatNumber(popularity), l10n.statPopularity),
-                        if (favourites != null)
-                          _StatColumn(Icons.favorite, Colors.redAccent, _formatNumber(favourites), l10n.statFavourites),
+                        Text(
+                          l10n.mediaInfo,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                            letterSpacing: 0.2,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 22,
+                          runSpacing: 8,
+                          children: [
+                            if (!isManga && episodes != null)
+                              _InfoPill(l10n.mediaEpisodes, '$episodes'),
+                            if (isManga && chapters != null)
+                              _InfoPill(l10n.mediaChapters, '$chapters'),
+                            if (isManga && volumes != null)
+                              _InfoPill(l10n.mediaVolumes, '$volumes'),
+                            if (duration != null)
+                              _InfoPill(l10n.mediaDuration, '$duration min/ep'),
+                            if (season != null && seasonYear != null)
+                              _InfoPill(
+                                l10n.mediaSeason,
+                                '$season $seasonYear',
+                              ),
+                            if (source != null)
+                              _InfoPill(
+                                l10n.mediaSource,
+                                source.replaceAll('_', ' '),
+                              ),
+                            if (startDate != null)
+                              _InfoPill(
+                                l10n.mediaStart,
+                                _formatDate(startDate),
+                              ),
+                            if (endDateLabel.isNotEmpty || isReleasing)
+                              _InfoPill(
+                                l10n.mediaEnd,
+                                endDateLabel.isNotEmpty
+                                    ? endDateLabel
+                                    : 'Releasing',
+                              ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
 
-                Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                  decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.mediaInfo,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                          letterSpacing: 0.2,
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 22,
-                        runSpacing: 8,
-                        children: [
-                            if (!isManga && episodes != null) _InfoPill(l10n.mediaEpisodes, '$episodes'),
-                            if (isManga && chapters != null) _InfoPill(l10n.mediaChapters, '$chapters'),
-                            if (isManga && volumes != null) _InfoPill(l10n.mediaVolumes, '$volumes'),
-                            if (duration != null) _InfoPill(l10n.mediaDuration, '$duration min/ep'),
-                            if (season != null && seasonYear != null) _InfoPill(l10n.mediaSeason, '$season $seasonYear'),
-                            if (source != null) _InfoPill(l10n.mediaSource, source.replaceAll('_', ' ')),
-                            if (startDate != null) _InfoPill(l10n.mediaStart, _formatDate(startDate)),
-                          if (endDateLabel.isNotEmpty || isReleasing)
-                            _InfoPill(l10n.mediaEnd, endDateLabel.isNotEmpty ? endDateLabel : 'Releasing'),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
+                  if (media['nextAiringEpisode'] != null)
+                    _buildAiringCard(
+                      media['nextAiringEpisode'] as Map<String, dynamic>,
+                      colorScheme,
+                      l10n,
+                    ),
 
-                if (media['nextAiringEpisode'] != null)
-                  _buildAiringCard(media['nextAiringEpisode'] as Map<String, dynamic>, colorScheme, l10n),
-
-                if (genres.isNotEmpty) ...[
-                  _SectionHeader(label: l10n.mediaGenresSection),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final g in (_genresExpanded ||
-                              genres.length <= _kCollapsedChipCount)
-                          ? genres
-                          : genres.take(_kCollapsedChipCount))
-                        _M3PillChip(
-                          label: g,
-                          bg: colorScheme.secondaryContainer,
-                          fg: colorScheme.onSecondaryContainer,
-                          onTap: () => _openBrowseByGenre(g),
-                        ),
-                      if (genres.length > _kCollapsedChipCount)
-                        _M3PillChip(
-                          label: _genresExpanded
-                              ? l10n.mediaDetailChipsShowLess
-                              : l10n.mediaDetailChipsShowMore,
-                          bg: colorScheme.surfaceContainerHigh,
-                          fg: colorScheme.onSurface,
-                          icon: _genresExpanded
-                              ? Icons.expand_less_rounded
-                              : Icons.expand_more_rounded,
-                          onTap: () => setState(
-                            () => _genresExpanded = !_genresExpanded,
+                  if (genres.isNotEmpty) ...[
+                    _SectionHeader(label: l10n.mediaGenresSection),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final g
+                            in (_genresExpanded ||
+                                    genres.length <= _kCollapsedChipCount)
+                                ? genres
+                                : genres.take(_kCollapsedChipCount))
+                          _M3PillChip(
+                            label: g,
+                            bg: colorScheme.secondaryContainer,
+                            fg: colorScheme.onSecondaryContainer,
+                            onTap: () => _openBrowseByGenre(g),
                           ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                ],
-
-                if (browseTags.isNotEmpty) ...[
-                  _SectionHeader(label: l10n.mediaTagsSection),
-                  const SizedBox(height: 8),
-                  Builder(
-                    builder: (context) {
-                      final namedTags = browseTags
-                          .where(
-                            (t) =>
-                                (t['name'] as String?)?.isNotEmpty ?? false,
-                          )
-                          .toList();
-                      final visible =
-                          (_tagsExpanded ||
-                                  namedTags.length <= _kCollapsedChipCount)
-                              ? namedTags
-                              : namedTags
-                                  .take(_kCollapsedChipCount)
-                                  .toList();
-                      return Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final t in visible)
-                            _M3PillChip(
-                              label: t['name'] as String,
-                              bg: colorScheme.surfaceContainerHigh,
-                              fg: colorScheme.onSurface,
-                              onTap: () =>
-                                  _openBrowseByTag(t['name'] as String),
+                        if (genres.length > _kCollapsedChipCount)
+                          _M3PillChip(
+                            label: _genresExpanded
+                                ? l10n.mediaDetailChipsShowLess
+                                : l10n.mediaDetailChipsShowMore,
+                            bg: colorScheme.surfaceContainerHigh,
+                            fg: colorScheme.onSurface,
+                            icon: _genresExpanded
+                                ? Icons.expand_less_rounded
+                                : Icons.expand_more_rounded,
+                            onTap: () => setState(
+                              () => _genresExpanded = !_genresExpanded,
                             ),
-                          if (namedTags.length > _kCollapsedChipCount)
-                            _M3PillChip(
-                              label: _tagsExpanded
-                                  ? l10n.mediaDetailChipsShowLess
-                                  : l10n.mediaDetailChipsShowMore,
-                              bg: colorScheme.tertiaryContainer,
-                              fg: colorScheme.onTertiaryContainer,
-                              icon: _tagsExpanded
-                                  ? Icons.expand_less_rounded
-                                  : Icons.expand_more_rounded,
-                              onTap: () => setState(
-                                () => _tagsExpanded = !_tagsExpanded,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+
+                  if (browseTags.isNotEmpty) ...[
+                    _SectionHeader(label: l10n.mediaTagsSection),
+                    const SizedBox(height: 8),
+                    Builder(
+                      builder: (context) {
+                        final namedTags = browseTags
+                            .where(
+                              (t) =>
+                                  (t['name'] as String?)?.isNotEmpty ?? false,
+                            )
+                            .toList();
+                        final visible =
+                            (_tagsExpanded ||
+                                namedTags.length <= _kCollapsedChipCount)
+                            ? namedTags
+                            : namedTags.take(_kCollapsedChipCount).toList();
+                        return Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final t in visible)
+                              _M3PillChip(
+                                label: t['name'] as String,
+                                bg: colorScheme.surfaceContainerHigh,
+                                fg: colorScheme.onSurface,
+                                onTap: () =>
+                                    _openBrowseByTag(t['name'] as String),
                               ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 14),
+                            if (namedTags.length > _kCollapsedChipCount)
+                              _M3PillChip(
+                                label: _tagsExpanded
+                                    ? l10n.mediaDetailChipsShowLess
+                                    : l10n.mediaDetailChipsShowMore,
+                                bg: colorScheme.tertiaryContainer,
+                                fg: colorScheme.onTertiaryContainer,
+                                icon: _tagsExpanded
+                                    ? Icons.expand_less_rounded
+                                    : Icons.expand_more_rounded,
+                                onTap: () => setState(
+                                  () => _tagsExpanded = !_tagsExpanded,
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+
+                  if (description != null && description.isNotEmpty) ...[
+                    Text(
+                      l10n.mediaSynopsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    AnilistMarkdown(
+                      description,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: colorScheme.onSurfaceVariant,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  _buildStudios(colorScheme, l10n),
+
+                  _buildStreamingLinks(colorScheme, l10n),
+
+                  _buildRelations(context, colorScheme),
+
+                  _buildCharacters(context, colorScheme, l10n),
+
+                  _buildStaff(context, colorScheme, l10n),
+
+                  _buildRecommendations(context, colorScheme),
+
+                  _buildReviews(colorScheme, l10n),
+
+                  _buildForumThreads(context, colorScheme, l10n),
+
+                  _buildScoreDistribution(colorScheme, l10n),
+
+                  const SizedBox(height: 100),
                 ],
-
-                if (description != null && description.isNotEmpty) ...[
-                  Text(l10n.mediaSynopsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                  const SizedBox(height: 6),
-                  AnilistMarkdown(
-                    description,
-                    style: TextStyle(fontSize: 13, color: colorScheme.onSurfaceVariant, height: 1.5),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-
-                _buildStudios(colorScheme, l10n),
-
-                _buildStreamingLinks(colorScheme, l10n),
-
-                _buildRelations(context, colorScheme),
-
-                _buildCharacters(context, colorScheme, l10n),
-
-                _buildStaff(context, colorScheme, l10n),
-
-                _buildRecommendations(context, colorScheme),
-
-                _buildReviews(colorScheme, l10n),
-
-                _buildForumThreads(context, colorScheme, l10n),
-
-                _buildScoreDistribution(colorScheme, l10n),
-
-                const SizedBox(height: 100),
-              ],
+              ),
             ),
           ),
-        ),
-      ],
-    ),
+        ],
+      ),
     );
   }
 
-  Widget _buildAiringCard(Map<String, dynamic> next, ColorScheme cs, AppLocalizations l10n) {
+  Widget _buildAiringCard(
+    Map<String, dynamic> next,
+    ColorScheme cs,
+    AppLocalizations l10n,
+  ) {
     final episode = next['episode'] as int?;
     final timeUntil = next['timeUntilAiring'] as int?;
     if (episode == null || timeUntil == null) return const SizedBox.shrink();
@@ -401,14 +464,18 @@ class _DetailContentState extends State<_DetailContent> {
 
   Widget _buildStudios(ColorScheme cs, AppLocalizations l10n) {
     final studios = media['studios'] as Map<String, dynamic>?;
-    final nodes = (studios?['nodes'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+    final nodes =
+        (studios?['nodes'] as List?)?.cast<Map<String, dynamic>>() ?? [];
     if (nodes.isEmpty) return const SizedBox.shrink();
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
-          Text(l10n.mediaStudio, style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+          Text(
+            l10n.mediaStudio,
+            style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+          ),
           Text(
             nodes.map((s) => s['name']).join(', '),
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
@@ -420,15 +487,21 @@ class _DetailContentState extends State<_DetailContent> {
 
   Widget _buildStreamingLinks(ColorScheme cs, AppLocalizations l10n) {
     final isDark = cs.brightness == Brightness.dark;
-    final links = (media['externalLinks'] as List?)?.cast<Map<String, dynamic>>() ?? [];
-    final streaming = (media['streamingEpisodes'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+    final links =
+        (media['externalLinks'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+    final streaming =
+        (media['streamingEpisodes'] as List?)?.cast<Map<String, dynamic>>() ??
+        [];
 
     if (links.isEmpty && streaming.isEmpty) return const SizedBox.shrink();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l10n.mediaWhere, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+        Text(
+          l10n.mediaWhere,
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -437,7 +510,9 @@ class _DetailContentState extends State<_DetailContent> {
             final color = link['color'] as String?;
             Color? siteColor;
             if (color != null && color.startsWith('#')) {
-              siteColor = Color(int.parse('FF${color.substring(1)}', radix: 16));
+              siteColor = Color(
+                int.parse('FF${color.substring(1)}', radix: 16),
+              );
             }
 
             Color labelColor;
@@ -446,9 +521,9 @@ class _DetailContentState extends State<_DetailContent> {
               if (isDark && luminance < 0.4) {
                 labelColor = cs.primary;
               } else if (!isDark && luminance > 0.6) {
-                labelColor = HSLColor.fromColor(siteColor)
-                    .withLightness(0.3)
-                    .toColor();
+                labelColor = HSLColor.fromColor(
+                  siteColor,
+                ).withLightness(0.3).toColor();
               } else {
                 labelColor = siteColor;
               }
@@ -460,14 +535,20 @@ class _DetailContentState extends State<_DetailContent> {
               avatar: link['icon'] != null
                   ? ColorFiltered(
                       colorFilter: isDark
-                          ? const ColorFilter.mode(Colors.transparent, BlendMode.dst)
+                          ? const ColorFilter.mode(
+                              Colors.transparent,
+                              BlendMode.dst,
+                            )
                           : ColorFilter.mode(
-                              cs.onSurface.withAlpha(200), BlendMode.srcIn),
+                              cs.onSurface.withAlpha(200),
+                              BlendMode.srcIn,
+                            ),
                       child: CachedNetworkImage(
                         imageUrl: link['icon'] as String,
                         width: 18,
                         height: 18,
-                        errorWidget: (_, _, _) => Icon(Icons.link, size: 16, color: labelColor),
+                        errorWidget: (_, _, _) =>
+                            Icon(Icons.link, size: 16, color: labelColor),
                       ),
                     )
                   : Icon(Icons.link, size: 16, color: labelColor),
@@ -488,13 +569,17 @@ class _DetailContentState extends State<_DetailContent> {
   Widget _buildRelations(BuildContext context, ColorScheme cs) {
     final l10n = AppLocalizations.of(context)!;
     final relations = media['relations'] as Map<String, dynamic>?;
-    final edges = (relations?['edges'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+    final edges =
+        (relations?['edges'] as List?)?.cast<Map<String, dynamic>>() ?? [];
     if (edges.isEmpty) return const SizedBox.shrink();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l10n.mediaRelated, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+        Text(
+          l10n.mediaRelated,
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        ),
         const SizedBox(height: 8),
         SizedBox(
           height: 160,
@@ -506,10 +591,13 @@ class _DetailContentState extends State<_DetailContent> {
               final edge = edges[i];
               final node = edge['node'] as Map<String, dynamic>;
               final relTitle = node['title'] as Map<String, dynamic>? ?? {};
-              final relCover = node['coverImage'] as Map<String, dynamic>? ?? {};
+              final relCover =
+                  node['coverImage'] as Map<String, dynamic>? ?? {};
               final relType = (edge['relationType'] as String?) ?? '';
-              final relName = (relTitle['english'] as String?) ??
-                  (relTitle['romaji'] as String?) ?? '';
+              final relName =
+                  (relTitle['english'] as String?) ??
+                  (relTitle['romaji'] as String?) ??
+                  '';
               final relPoster = relCover['large'] as String?;
               final relId = node['id'] as int?;
               final nodeType = node['type'] as String?;
@@ -517,7 +605,9 @@ class _DetailContentState extends State<_DetailContent> {
               return GestureDetector(
                 onTap: () {
                   if (relId != null) {
-                    final relKind = nodeType == 'MANGA' ? MediaKind.manga : MediaKind.anime;
+                    final relKind = nodeType == 'MANGA'
+                        ? MediaKind.manga
+                        : MediaKind.anime;
                     context.push('/media/$relId?kind=${relKind.code}');
                   }
                 },
@@ -544,7 +634,11 @@ class _DetailContentState extends State<_DetailContent> {
                       const SizedBox(height: 4),
                       Text(
                         relType.replaceAll('_', ' '),
-                        style: TextStyle(fontSize: 9, color: cs.primary, fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                          fontSize: 9,
+                          color: cs.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
                         textAlign: TextAlign.center,
                       ),
                       Text(
@@ -566,9 +660,15 @@ class _DetailContentState extends State<_DetailContent> {
     );
   }
 
-  Widget _buildCharacters(BuildContext context, ColorScheme cs, AppLocalizations l10n) {
+  Widget _buildCharacters(
+    BuildContext context,
+    ColorScheme cs,
+    AppLocalizations l10n,
+  ) {
     final container = media['characters'] as Map<String, dynamic>?;
-    final edges = (container?['edges'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
+    final edges =
+        (container?['edges'] as List?)?.cast<Map<String, dynamic>>() ??
+        const [];
     if (edges.isEmpty) return const SizedBox.shrink();
     final mediaId = media['id'] as int?;
 
@@ -577,14 +677,18 @@ class _DetailContentState extends State<_DetailContent> {
       children: [
         Row(
           children: [
-            Text(l10n.mediaCharacters,
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            Text(
+              l10n.mediaCharacters,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            ),
             const Spacer(),
             if (mediaId != null)
               TextButton(
                 onPressed: () => context.push('/media/$mediaId/characters'),
-                child: Text(l10n.mediaViewAll,
-                    style: const TextStyle(fontSize: 12)),
+                child: Text(
+                  l10n.mediaViewAll,
+                  style: const TextStyle(fontSize: 12),
+                ),
               ),
           ],
         ),
@@ -602,7 +706,10 @@ class _DetailContentState extends State<_DetailContent> {
               final cName = (node['name'] as Map?)?['full'] as String? ?? '';
               final cImg = (node['image'] as Map?)?['large'] as String?;
               final role = edge['role'] as String?;
-              final vas = (edge['voiceActors'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
+              final vas =
+                  (edge['voiceActors'] as List?)
+                      ?.cast<Map<String, dynamic>>() ??
+                  const [];
               final firstVa = vas.isNotEmpty ? vas.first : null;
 
               return SizedBox(
@@ -611,7 +718,9 @@ class _DetailContentState extends State<_DetailContent> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     GestureDetector(
-                      onTap: cId == null ? null : () => context.push('/character/$cId'),
+                      onTap: cId == null
+                          ? null
+                          : () => context.push('/character/$cId'),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(10),
                         child: cImg != null
@@ -635,12 +744,19 @@ class _DetailContentState extends State<_DetailContent> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     if (role != null)
                       Text(
                         _formatCharacterRole(role, l10n),
-                        style: TextStyle(fontSize: 9, color: cs.primary, fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                          fontSize: 9,
+                          color: cs.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     if (firstVa != null) ...[
                       const SizedBox(height: 2),
@@ -654,7 +770,10 @@ class _DetailContentState extends State<_DetailContent> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: cs.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ],
@@ -669,9 +788,15 @@ class _DetailContentState extends State<_DetailContent> {
     );
   }
 
-  Widget _buildStaff(BuildContext context, ColorScheme cs, AppLocalizations l10n) {
+  Widget _buildStaff(
+    BuildContext context,
+    ColorScheme cs,
+    AppLocalizations l10n,
+  ) {
     final container = media['staff'] as Map<String, dynamic>?;
-    final edges = (container?['edges'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
+    final edges =
+        (container?['edges'] as List?)?.cast<Map<String, dynamic>>() ??
+        const [];
     if (edges.isEmpty) return const SizedBox.shrink();
     final mediaId = media['id'] as int?;
 
@@ -680,14 +805,18 @@ class _DetailContentState extends State<_DetailContent> {
       children: [
         Row(
           children: [
-            Text(l10n.mediaStaff,
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            Text(
+              l10n.mediaStaff,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            ),
             const Spacer(),
             if (mediaId != null)
               TextButton(
                 onPressed: () => context.push('/media/$mediaId/staff'),
-                child: Text(l10n.mediaViewAll,
-                    style: const TextStyle(fontSize: 12)),
+                child: Text(
+                  l10n.mediaViewAll,
+                  style: const TextStyle(fontSize: 12),
+                ),
               ),
           ],
         ),
@@ -735,7 +864,10 @@ class _DetailContentState extends State<_DetailContent> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       if (role != null)
                         Text(
@@ -743,7 +875,10 @@ class _DetailContentState extends State<_DetailContent> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant),
+                          style: TextStyle(
+                            fontSize: 9,
+                            color: cs.onSurfaceVariant,
+                          ),
                         ),
                     ],
                   ),
@@ -770,7 +905,10 @@ class _DetailContentState extends State<_DetailContent> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l10n.mediaRecommendations, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+        Text(
+          l10n.mediaRecommendations,
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        ),
         const SizedBox(height: 8),
         SizedBox(
           height: 155,
@@ -782,8 +920,10 @@ class _DetailContentState extends State<_DetailContent> {
               final rec = validRecs[i];
               final recTitle = rec['title'] as Map<String, dynamic>? ?? {};
               final recCover = rec['coverImage'] as Map<String, dynamic>? ?? {};
-              final recName = (recTitle['english'] as String?) ??
-                  (recTitle['romaji'] as String?) ?? '';
+              final recName =
+                  (recTitle['english'] as String?) ??
+                  (recTitle['romaji'] as String?) ??
+                  '';
               final recPoster = recCover['large'] as String?;
               final recId = rec['id'] as int?;
               final recType = rec['type'] as String?;
@@ -791,7 +931,9 @@ class _DetailContentState extends State<_DetailContent> {
               return GestureDetector(
                 onTap: () {
                   if (recId != null) {
-                    final recKind = recType == 'MANGA' ? MediaKind.manga : MediaKind.anime;
+                    final recKind = recType == 'MANGA'
+                        ? MediaKind.manga
+                        : MediaKind.anime;
                     context.push('/media/$recId?kind=${recKind.code}');
                   }
                 },
@@ -837,13 +979,17 @@ class _DetailContentState extends State<_DetailContent> {
 
   Widget _buildReviews(ColorScheme cs, AppLocalizations l10n) {
     final reviews = media['reviews'] as Map<String, dynamic>?;
-    final nodes = (reviews?['nodes'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+    final nodes =
+        (reviews?['nodes'] as List?)?.cast<Map<String, dynamic>>() ?? [];
     if (nodes.isEmpty) return const SizedBox.shrink();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l10n.mediaReviews, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+        Text(
+          l10n.mediaReviews,
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        ),
         const SizedBox(height: 8),
         ...nodes.map((review) {
           final user = review['user'] as Map<String, dynamic>? ?? {};
@@ -870,7 +1016,9 @@ class _DetailContentState extends State<_DetailContent> {
                       CircleAvatar(
                         radius: 14,
                         backgroundImage: avatar['medium'] != null
-                            ? CachedNetworkImageProvider(avatar['medium'] as String)
+                            ? CachedNetworkImageProvider(
+                                avatar['medium'] as String,
+                              )
                             : null,
                         child: avatar['medium'] == null
                             ? const Icon(Icons.person, size: 14)
@@ -880,38 +1028,67 @@ class _DetailContentState extends State<_DetailContent> {
                       Expanded(
                         child: Text(
                           user['name'] as String? ?? l10n.mediaAnonymous,
-                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
                       if (reviewScore != null) ...[
-                        Icon(Icons.star, size: 14, color: Colors.amber.shade600),
+                        Icon(
+                          Icons.star,
+                          size: 14,
+                          color: Colors.amber.shade600,
+                        ),
                         const SizedBox(width: 2),
-                        Text('$reviewScore/100', style: const TextStyle(fontSize: 12)),
+                        Text(
+                          '$reviewScore/100',
+                          style: const TextStyle(fontSize: 12),
+                        ),
                       ],
                     ],
                   ),
                   const SizedBox(height: 6),
                   Text(
                     review['summary'] as String? ?? '',
-                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant, height: 1.4),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: cs.onSurfaceVariant,
+                      height: 1.4,
+                    ),
                     maxLines: 4,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      Icon(Icons.thumb_up_alt_outlined, size: 13, color: cs.onSurfaceVariant),
+                      Icon(
+                        Icons.thumb_up_alt_outlined,
+                        size: 13,
+                        color: cs.onSurfaceVariant,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         '${review['rating'] ?? 0}/${review['ratingAmount'] ?? 0}',
-                        style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: cs.onSurfaceVariant,
+                        ),
                       ),
                       const Spacer(),
                       Text(
                         l10n.readMore,
-                        style: TextStyle(fontSize: 12, color: cs.primary, fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: cs.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      Icon(Icons.arrow_forward_ios, size: 11, color: cs.primary),
+                      Icon(
+                        Icons.arrow_forward_ios,
+                        size: 11,
+                        color: cs.primary,
+                      ),
                     ],
                   ),
                 ],
@@ -924,7 +1101,11 @@ class _DetailContentState extends State<_DetailContent> {
     );
   }
 
-  Widget _buildForumThreads(BuildContext context, ColorScheme cs, AppLocalizations l10n) {
+  Widget _buildForumThreads(
+    BuildContext context,
+    ColorScheme cs,
+    AppLocalizations l10n,
+  ) {
     final mediaId = media['id'] as int?;
     if (mediaId == null) return const SizedBox.shrink();
     return Consumer(
@@ -938,20 +1119,27 @@ class _DetailContentState extends State<_DetailContent> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(l10n.forumDiscussions,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                Text(
+                  l10n.forumDiscussions,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
                 const SizedBox(height: 8),
-                ...threads.take(3).map((t) => _ForumThreadTile(thread: t, cs: cs)),
+                ...threads
+                    .take(3)
+                    .map((t) => _ForumThreadTile(thread: t, cs: cs)),
                 if (threads.length >= 3)
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton.icon(
                       icon: const Icon(Icons.arrow_forward, size: 16),
-                      label: Text(l10n.forumViewAll,
-                          style: const TextStyle(fontSize: 12)),
-                      onPressed: () => context.push(
-                        '/forum/media/$mediaId',
+                      label: Text(
+                        l10n.forumViewAll,
+                        style: const TextStyle(fontSize: 12),
                       ),
+                      onPressed: () => context.push('/forum/media/$mediaId'),
                     ),
                   ),
                 const SizedBox(height: 12),
@@ -964,7 +1152,10 @@ class _DetailContentState extends State<_DetailContent> {
   }
 
   Widget _buildScoreDistribution(ColorScheme cs, AppLocalizations l10n) {
-    final scoreDist = (media['stats']?['scoreDistribution'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+    final scoreDist =
+        (media['stats']?['scoreDistribution'] as List?)
+            ?.cast<Map<String, dynamic>>() ??
+        [];
     if (scoreDist.isEmpty) return const SizedBox.shrink();
 
     final maxAmount = scoreDist.fold<int>(0, (m, s) {
@@ -975,7 +1166,10 @@ class _DetailContentState extends State<_DetailContent> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l10n.mediaScoreDistribution, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+        Text(
+          l10n.mediaScoreDistribution,
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        ),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(14),
@@ -994,13 +1188,18 @@ class _DetailContentState extends State<_DetailContent> {
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('$amount', style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant)),
+                  Text(
+                    '$amount',
+                    style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant),
+                  ),
                   const SizedBox(height: 2),
                   Container(
                     width: 18,
                     height: 60 * fraction + 4,
                     decoration: BoxDecoration(
-                      color: cs.primary.withAlpha((150 + 105 * fraction).round()),
+                      color: cs.primary.withAlpha(
+                        (150 + 105 * fraction).round(),
+                      ),
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -1031,7 +1230,6 @@ class _DetailContentState extends State<_DetailContent> {
     if (n >= 1000) return '${(n / 1000).toStringAsFixed(1)}K';
     return '$n';
   }
-
 }
 
 String _formatCharacterRole(String role, AppLocalizations l10n) {
@@ -1083,8 +1281,17 @@ class _StatColumn extends StatelessWidget {
       children: [
         Icon(icon, color: color, size: 20),
         const SizedBox(height: 4),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-        Text(label, style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        Text(
+          value,
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        ),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 10,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
       ],
     );
   }
@@ -1103,7 +1310,10 @@ class _InfoPill extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(label, style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant)),
-        Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        Text(
+          value,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
       ],
     );
   }
@@ -1170,9 +1380,9 @@ class _MediaFavoriteToggleState extends ConsumerState<_MediaFavoriteToggle> {
         ref.invalidate(anilistProfileProvider);
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.errorWithMessage('$e'))),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(l10n.errorWithMessage('$e'))));
         }
       } finally {
         if (mounted) setState(() => _busy = false);
@@ -1194,9 +1404,9 @@ class _MediaFavoriteToggleState extends ConsumerState<_MediaFavoriteToggle> {
         ref.invalidate(anilistProfileProvider);
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.errorWithMessage('$e'))),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(l10n.errorWithMessage('$e'))));
         }
       } finally {
         if (mounted) setState(() => _busy = false);
@@ -1223,8 +1433,7 @@ class _MediaFavoriteToggleState extends ConsumerState<_MediaFavoriteToggle> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Tooltip(
-        message:
-            isFav ? l10n.tooltipRemoveFavorite : l10n.tooltipAddFavorite,
+        message: isFav ? l10n.tooltipRemoveFavorite : l10n.tooltipAddFavorite,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
@@ -1279,7 +1488,8 @@ class _AddToLibraryButton extends ConsumerStatefulWidget {
   final MediaKind kind;
 
   @override
-  ConsumerState<_AddToLibraryButton> createState() => _AddToLibraryButtonState();
+  ConsumerState<_AddToLibraryButton> createState() =>
+      _AddToLibraryButtonState();
 }
 
 class _AddToLibraryButtonState extends ConsumerState<_AddToLibraryButton> {
@@ -1303,7 +1513,11 @@ class _AddToLibraryButtonState extends ConsumerState<_AddToLibraryButton> {
       widget.kind.code,
       mediaId.toString(),
     );
-    if (mounted) setState(() { _existing = entry; _loaded = true; });
+    if (mounted)
+      setState(() {
+        _existing = entry;
+        _loaded = true;
+      });
   }
 
   @override
@@ -1320,9 +1534,7 @@ class _AddToLibraryButtonState extends ConsumerState<_AddToLibraryButton> {
               curve: Curves.easeOutCubic,
               height: 52,
               decoration: BoxDecoration(
-                color: isEdit
-                    ? cs.tertiaryContainer
-                    : cs.primary,
+                color: isEdit ? cs.tertiaryContainer : cs.primary,
                 borderRadius: BorderRadius.circular(isEdit ? 16 : 18),
                 boxShadow: isEdit
                     ? null
@@ -1348,10 +1560,11 @@ class _AddToLibraryButtonState extends ConsumerState<_AddToLibraryButton> {
                     );
                     if (!context.mounted || !saved) return;
                     if (!isEdit) {
-                      final cover = widget.media['coverImage']
-                              as Map<String, dynamic>? ??
+                      final cover =
+                          widget.media['coverImage'] as Map<String, dynamic>? ??
                           const {};
-                      final coverUrl = (cover['extraLarge'] as String?) ??
+                      final coverUrl =
+                          (cover['extraLarge'] as String?) ??
                           (cover['large'] as String?);
                       playLibraryInsertAnimation(
                         sourceContext: context,
@@ -1366,19 +1579,13 @@ class _AddToLibraryButtonState extends ConsumerState<_AddToLibraryButton> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          isEdit
-                              ? Icons.edit_rounded
-                              : Icons.add_rounded,
-                          color: isEdit
-                              ? cs.onTertiaryContainer
-                              : cs.onPrimary,
+                          isEdit ? Icons.edit_rounded : Icons.add_rounded,
+                          color: isEdit ? cs.onTertiaryContainer : cs.onPrimary,
                           size: 20,
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          isEdit
-                              ? l10n.editLibraryEntry
-                              : l10n.addToLibrary,
+                          isEdit ? l10n.editLibraryEntry : l10n.addToLibrary,
                           style: TextStyle(
                             color: isEdit
                                 ? cs.onTertiaryContainer
@@ -1394,9 +1601,7 @@ class _AddToLibraryButtonState extends ConsumerState<_AddToLibraryButton> {
                 ),
               ),
             )
-          : const SizedBox(
-              height: 52,
-            ),
+          : const SizedBox(height: 52),
     );
   }
 }
@@ -1445,8 +1650,7 @@ class _ForumThreadTile extends StatelessWidget {
       child: InkWell(
         onTap: id == null
             ? null
-            : () => context.push('/forum/thread/$id',
-                extra: thread),
+            : () => context.push('/forum/thread/$id', extra: thread),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -1454,7 +1658,10 @@ class _ForumThreadTile extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1463,33 +1670,50 @@ class _ForumThreadTile extends StatelessWidget {
                 children: [
                   if (avatar != null)
                     ClipOval(
-                      child: Image.network(avatar,
-                          width: 16, height: 16, fit: BoxFit.cover),
+                      child: Image.network(
+                        avatar,
+                        width: 16,
+                        height: 16,
+                        fit: BoxFit.cover,
+                      ),
                     ),
                   if (avatar != null) const SizedBox(width: 4),
-                  Text(userName,
-                      style: TextStyle(
-                          fontSize: 11, color: cs.onSurfaceVariant)),
+                  Text(
+                    userName,
+                    style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                  ),
                   if (timeAgo.isNotEmpty) ...[
                     const SizedBox(width: 6),
-                    Text('· $timeAgo',
-                        style: TextStyle(
-                            fontSize: 11, color: cs.onSurfaceVariant)),
+                    Text(
+                      '· $timeAgo',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
                   ],
                   const Spacer(),
-                  Icon(Icons.comment_outlined,
-                      size: 13, color: cs.onSurfaceVariant),
+                  Icon(
+                    Icons.comment_outlined,
+                    size: 13,
+                    color: cs.onSurfaceVariant,
+                  ),
                   const SizedBox(width: 3),
-                  Text('$replyCount',
-                      style: TextStyle(
-                          fontSize: 11, color: cs.onSurfaceVariant)),
+                  Text(
+                    '$replyCount',
+                    style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                  ),
                   const SizedBox(width: 8),
-                  Icon(Icons.visibility_outlined,
-                      size: 13, color: cs.onSurfaceVariant),
+                  Icon(
+                    Icons.visibility_outlined,
+                    size: 13,
+                    color: cs.onSurfaceVariant,
+                  ),
                   const SizedBox(width: 3),
-                  Text('$viewCount',
-                      style: TextStyle(
-                          fontSize: 11, color: cs.onSurfaceVariant)),
+                  Text(
+                    '$viewCount',
+                    style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                  ),
                 ],
               ),
             ],
@@ -1601,8 +1825,7 @@ class _MediaHeroHeader extends StatelessWidget {
                             fit: BoxFit.cover,
                           )
                         : null,
-                    color:
-                        banner == null ? cs.surfaceContainerHighest : null,
+                    color: banner == null ? cs.surfaceContainerHighest : null,
                   ),
                   foregroundDecoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -1626,8 +1849,7 @@ class _MediaHeroHeader extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.all(4),
                     child: IconButton(
-                      icon:
-                          const Icon(Icons.arrow_back, color: Colors.white),
+                      icon: const Icon(Icons.arrow_back, color: Colors.white),
                       style: IconButton.styleFrom(
                         backgroundColor: Colors.black.withAlpha(70),
                       ),
@@ -1724,11 +1946,7 @@ class _MediaHeroHeader extends StatelessWidget {
                   fg: cs.onSecondaryContainer,
                 ),
               if (isAdult)
-                _PillTag(
-                  '18+',
-                  bg: cs.errorContainer,
-                  fg: cs.onErrorContainer,
-                ),
+                _PillTag('18+', bg: cs.errorContainer, fg: cs.onErrorContainer),
             ],
           ),
         ),
@@ -1769,10 +1987,7 @@ class _PillTag extends StatelessWidget {
 /// expand and reveal the full title with a smooth animated reveal.
 /// Material 3 expressive: shows a small chevron affordance when collapsed.
 class _MarqueeText extends StatefulWidget {
-  const _MarqueeText({
-    required this.text,
-    required this.style,
-  });
+  const _MarqueeText({required this.text, required this.style});
 
   final String text;
   final TextStyle style;
@@ -1806,8 +2021,9 @@ class _MarqueeTextState extends State<_MarqueeText> {
       builder: (context, constraints) {
         const chevronSize = 22.0;
         const chevronGap = 4.0;
-        final overflows =
-            _overflows(constraints.maxWidth - chevronSize - chevronGap);
+        final overflows = _overflows(
+          constraints.maxWidth - chevronSize - chevronGap,
+        );
 
         if (!overflows) {
           return Text(
@@ -1823,50 +2039,45 @@ class _MarqueeTextState extends State<_MarqueeText> {
           child: InkWell(
             borderRadius: BorderRadius.circular(8),
             onTap: () => setState(() => _expanded = !_expanded),
-            child: AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topLeft,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        widget.text,
-                        maxLines: _expanded ? null : 1,
-                        overflow: _expanded
-                            ? TextOverflow.visible
-                            : TextOverflow.ellipsis,
-                        softWrap: _expanded,
-                        style: widget.style,
-                      ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.text,
+                      maxLines: _expanded ? null : 1,
+                      overflow: _expanded
+                          ? TextOverflow.visible
+                          : TextOverflow.ellipsis,
+                      softWrap: _expanded,
+                      style: widget.style,
                     ),
-                    const SizedBox(width: chevronGap),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: AnimatedRotation(
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutCubic,
-                        turns: _expanded ? 0.5 : 0,
-                        child: Container(
-                          width: chevronSize,
-                          height: chevronSize,
-                          decoration: BoxDecoration(
-                            color: cs.surfaceContainerHighest,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            size: 16,
-                            color: cs.onSurfaceVariant,
-                          ),
+                  ),
+                  const SizedBox(width: chevronGap),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: AnimatedRotation(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      turns: _expanded ? 0.5 : 0,
+                      child: Container(
+                        width: chevronSize,
+                        height: chevronSize,
+                        decoration: BoxDecoration(
+                          color: cs.surfaceContainerHighest,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 16,
+                          color: cs.onSurfaceVariant,
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

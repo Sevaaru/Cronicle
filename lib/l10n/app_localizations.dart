@@ -2204,12 +2204,6 @@ abstract class AppLocalizations {
   /// **'Guardar'**
   String get addToListSave;
 
-  /// No description provided for @addToListMovieProgress.
-  ///
-  /// In es, this message translates to:
-  /// **'Vista (0–1)'**
-  String get addToListMovieProgress;
-
   /// No description provided for @addToListRepeatWatch.
   ///
   /// In es, this message translates to:
@@ -2257,6 +2251,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Toca para escribir el número'**
   String get entrySheetTapToType;
+
+  /// No description provided for @entrySheetCompletedLocked.
+  ///
+  /// In es, this message translates to:
+  /// **'Completado cuenta todo. Cambia el estado para editarlo.'**
+  String get entrySheetCompletedLocked;
 
   /// No description provided for @addToListRepeatSummary.
   ///

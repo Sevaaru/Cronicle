@@ -562,7 +562,9 @@ Future<int?> _askNumber(
 }
 
 /// Contador grande con dígitos que ruedan y barra de segmentos inclinados.
-/// Tocar el número abre el teclado.
+/// Tocar el número abre el teclado. Con [lockedValue] muestra ese valor fijo
+/// (p. ej. el total de una entrada completada) y no deja editarlo; el
+/// [controller] conserva el valor anterior para cuando se desbloquee.
 class SignalCounter extends StatelessWidget {
   const SignalCounter({
     super.key,
@@ -574,6 +576,8 @@ class SignalCounter extends StatelessWidget {
     this.maxLabel,
     this.onMax,
     this.footer,
+    this.lockedValue,
+    this.lockedHint,
   });
 
   final TextEditingController controller;
@@ -584,17 +588,20 @@ class SignalCounter extends StatelessWidget {
   final String? maxLabel;
   final VoidCallback? onMax;
   final Widget Function(int value)? footer;
+  final int? lockedValue;
+  final String? lockedHint;
 
   void _set(int value) => controller.text = '$value';
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final locked = lockedValue != null;
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: controller,
       builder: (context, value, _) {
-        final current = int.tryParse(value.text) ?? 0;
-        final canAdd = max == null || current < max!;
+        final current = lockedValue ?? int.tryParse(value.text) ?? 0;
+        final canAdd = !locked && (max == null || current < max!);
         final fraction = max != null && max! > 0
             ? (current / max!).clamp(0.0, 1.0)
             : null;
@@ -606,22 +613,28 @@ class SignalCounter extends StatelessWidget {
                 SignalButton(
                   color: cs.surfaceContainerHighest,
                   foreground: cs.onSurface,
-                  onTap: current > 0 ? () => _set(current - 1) : null,
+                  onTap: !locked && current > 0
+                      ? () => _set(current - 1)
+                      : null,
                   child: const Icon(Icons.remove_rounded),
                 ),
                 Expanded(
                   child: Tooltip(
-                    message: tapHint,
+                    message: locked ? (lockedHint ?? '') : tapHint,
                     child: InkWell(
-                      onTap: () async {
-                        final v = await _askNumber(
-                          context,
-                          title: title,
-                          initial: value.text,
-                          max: max,
-                        );
-                        if (v != null) _set(max != null ? v.clamp(0, max!) : v);
-                      },
+                      onTap: locked
+                          ? null
+                          : () async {
+                              final v = await _askNumber(
+                                context,
+                                title: title,
+                                initial: value.text,
+                                max: max,
+                              );
+                              if (v != null) {
+                                _set(max != null ? v.clamp(0, max!) : v);
+                              }
+                            },
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.end,
@@ -665,7 +678,25 @@ class SignalCounter extends StatelessWidget {
               const SizedBox(height: 12),
               SignalSegmentBar(fraction: fraction, accent: accent),
             ],
-            if (onMax != null || footer != null) ...[
+            if (locked && lockedHint != null) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Icon(Icons.lock_rounded, size: 15, color: accent),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      lockedHint!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ] else if (onMax != null || footer != null) ...[
               const SizedBox(height: 10),
               Row(
                 children: [

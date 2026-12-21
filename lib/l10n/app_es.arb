@@ -408,7 +408,6 @@
   "addToListNotes": "Notas",
   "addToListNotesHint": "Notas personales (opcional)...",
   "addToListSave": "Guardar",
-  "addToListMovieProgress": "Vista (0–1)",
   "addToListRepeatWatch": "Veces revisto",
   "addToListRepeatRead": "Veces releído",
   "addToListRepeatPlay": "Veces rejugado",
@@ -417,6 +416,7 @@
   "entrySheetEditBadge": "EDITANDO",
   "entrySheetInsert": "Insertar en la biblioteca",
   "entrySheetTapToType": "Toca para escribir el número",
+  "entrySheetCompletedLocked": "Completado cuenta todo. Cambia el estado para editarlo.",
   "addToListRepeatSummary": "{count, plural, =0{Aún sin repeticiones} =1{Repetido 1 vez} other{Repetido {count} veces}}",
   "@addToListRepeatSummary": { "placeholders": { "count": { "type": "int" } } },
 

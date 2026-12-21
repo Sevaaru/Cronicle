@@ -11,6 +11,8 @@ import 'package:cronicle/features/steam/data/datasources/steam_api_datasource.da
 import 'package:cronicle/features/trakt/presentation/trakt_providers.dart';
 import 'package:cronicle/l10n/app_localizations.dart';
 import 'package:cronicle/shared/models/media_kind.dart';
+import 'package:cronicle/shared/widgets/eva_style.dart';
+import 'package:cronicle/shared/widgets/signal_style.dart';
 
 class ProfileFavoritesPage extends ConsumerWidget {
   const ProfileFavoritesPage({super.key, required this.kind});
@@ -32,68 +34,85 @@ class ProfileFavoritesPage extends ConsumerWidget {
     };
 
     final body = switch (kind) {
-      ProfileFavoritesKind.anime ||
-      ProfileFavoritesKind.manga =>
-        Consumer(
-          builder: (context, ref, _) {
-            final profileAsync = ref.watch(anilistProfileProvider);
-            final localFavs = ref.watch(favoriteAnilistMediaProvider);
-            final mediaTypeUpper =
-                kind == ProfileFavoritesKind.anime ? 'ANIME' : 'MANGA';
-            final mk =
-                kind == ProfileFavoritesKind.anime ? MediaKind.anime : MediaKind.manga;
-            return profileAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text(l10n.errorWithMessage('$e'))),
-              data: (profile) {
-                final key = kind == ProfileFavoritesKind.anime ? 'anime' : 'manga';
-                final apiNodes = profile == null
-                    ? <dynamic>[]
-                    : (((profile['favourites'] as Map?)?[key] as Map?)?['nodes']
+      ProfileFavoritesKind.anime || ProfileFavoritesKind.manga => Consumer(
+        builder: (context, ref, _) {
+          final profileAsync = ref.watch(anilistProfileProvider);
+          final localFavs = ref.watch(favoriteAnilistMediaProvider);
+          final mediaTypeUpper = kind == ProfileFavoritesKind.anime
+              ? 'ANIME'
+              : 'MANGA';
+          final mk = kind == ProfileFavoritesKind.anime
+              ? MediaKind.anime
+              : MediaKind.manga;
+          return profileAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => Center(child: Text(l10n.errorWithMessage('$e'))),
+            data: (profile) {
+              final key = kind == ProfileFavoritesKind.anime
+                  ? 'anime'
+                  : 'manga';
+              final apiNodes = profile == null
+                  ? <dynamic>[]
+                  : (((profile['favourites'] as Map?)?[key] as Map?)?['nodes']
                             as List? ??
                         []);
-                final list = mergeAnilistFavoriteApiNodesWithLocal(
-                  apiNodes: apiNodes,
-                  localSnapshots: localFavs,
-                  mediaTypeUpper: mediaTypeUpper,
-                );
-                if (list.isEmpty) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        l10n.profileLibraryEmpty,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            color: Theme.of(context).colorScheme.onSurfaceVariant),
+              final list = mergeAnilistFavoriteApiNodesWithLocal(
+                apiNodes: apiNodes,
+                localSnapshots: localFavs,
+                mediaTypeUpper: mediaTypeUpper,
+              );
+              if (list.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      l10n.profileLibraryEmpty,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
-                  );
-                }
-                return _FavoritesGrid(items: list, mediaKind: mk);
-              },
-            );
-          },
-        ),
+                  ),
+                );
+              }
+              return _FavoritesGrid(items: list, mediaKind: mk);
+            },
+          );
+        },
+      ),
       ProfileFavoritesKind.games => _gamesBody(context, ref, l10n),
-      ProfileFavoritesKind.movies || ProfileFavoritesKind.tv => _localTraktFavoritesBody(
-            context,
-            ref,
-            l10n,
-            kind,
-          ),
+      ProfileFavoritesKind.movies || ProfileFavoritesKind.tv =>
+        _localTraktFavoritesBody(context, ref, l10n, kind),
       ProfileFavoritesKind.books => _booksBody(context, ref, l10n),
-      ProfileFavoritesKind.characters || ProfileFavoritesKind.staff =>
-        _charStaffBody(context, ref, l10n, kind),
+      ProfileFavoritesKind.characters ||
+      ProfileFavoritesKind.staff => _charStaffBody(context, ref, l10n, kind),
     };
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: body,
+      appBar: AppBar(
+        title: Text(
+          title.toUpperCase(),
+          style: signalFont(fontSize: 16, letterSpacing: 1.2),
+        ),
+      ),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: SignalGridBackdrop(
+              color: nervOrange(Theme.of(context).brightness).withAlpha(28),
+            ),
+          ),
+          body,
+        ],
+      ),
     );
   }
 
-  Widget _gamesBody(BuildContext context, WidgetRef ref, AppLocalizations l10n) {
+  Widget _gamesBody(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+  ) {
     final games = ref.watch(favoriteGamesProvider);
     if (games.isEmpty) {
       return Center(
@@ -102,7 +121,9 @@ class ProfileFavoritesPage extends ConsumerWidget {
           child: Text(
             l10n.profileLibraryEmpty,
             textAlign: TextAlign.center,
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       );
@@ -110,7 +131,11 @@ class ProfileFavoritesPage extends ConsumerWidget {
     return _FavoritesGamesGrid(games: games);
   }
 
-  Widget _booksBody(BuildContext context, WidgetRef ref, AppLocalizations l10n) {
+  Widget _booksBody(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+  ) {
     final books = ref.watch(favoriteBooksProvider);
     if (books.isEmpty) {
       return Center(
@@ -119,7 +144,9 @@ class ProfileFavoritesPage extends ConsumerWidget {
           child: Text(
             l10n.profileLibraryEmpty,
             textAlign: TextAlign.center,
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       );
@@ -144,12 +171,17 @@ class ProfileFavoritesPage extends ConsumerWidget {
           child: Text(
             l10n.profileLibraryEmpty,
             textAlign: TextAlign.center,
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       );
     }
-    return _FavoritesTraktGrid(items: list, isShow: kind == ProfileFavoritesKind.tv);
+    return _FavoritesTraktGrid(
+      items: list,
+      isShow: kind == ProfileFavoritesKind.tv,
+    );
   }
 
   Widget _charStaffBody(
@@ -174,9 +206,11 @@ class ProfileFavoritesPage extends ConsumerWidget {
         return Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text(l10n.profileLibraryEmpty,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: cs.onSurfaceVariant)),
+            child: Text(
+              l10n.profileLibraryEmpty,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: cs.onSurfaceVariant),
+            ),
           ),
         );
       }
@@ -194,8 +228,8 @@ class ProfileFavoritesPage extends ConsumerWidget {
         final apiNodes = profile == null
             ? const <dynamic>[]
             : (((profile['favourites'] as Map?)?[key] as Map?)?['nodes']
-                    as List? ??
-                const <dynamic>[]);
+                      as List? ??
+                  const <dynamic>[]);
         return buildBodyFor(apiNodes);
       },
     );
@@ -222,19 +256,20 @@ class _PersonGrid extends StatelessWidget {
         final n = nodes[i];
         final id = n['id'] as int?;
         final name = (n['name'] as Map?)?['full'] as String? ?? '';
-        final img = (n['image'] as Map?)?['large'] as String? ??
+        final img =
+            (n['image'] as Map?)?['large'] as String? ??
             (n['image'] as Map?)?['medium'] as String?;
         final cs = Theme.of(context).colorScheme;
         return GestureDetector(
           onTap: id == null
               ? null
-              : () => context.push(isCharacter ? '/character/$id' : '/staff/$id'),
+              : () =>
+                    context.push(isCharacter ? '/character/$id' : '/staff/$id'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                child: _ChamferCover(
                   child: img != null
                       ? CachedNetworkImage(
                           imageUrl: img,
@@ -249,12 +284,15 @@ class _PersonGrid extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                name,
+                name.toUpperCase(),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 11, fontWeight: FontWeight.w500, height: 1.2),
+                textAlign: TextAlign.start,
+                style: evaTitleFont(
+                  fontSize: 11,
+                  height: 1.15,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
             ],
           ),
@@ -280,7 +318,8 @@ class _FavoritesGrid extends StatelessWidget {
         childAspectRatio: 0.54,
       ),
       itemCount: items.length,
-      itemBuilder: (context, i) => _AnilistLikeTile(media: items[i], kind: mediaKind),
+      itemBuilder: (context, i) =>
+          _AnilistLikeTile(media: items[i], kind: mediaKind),
     );
   }
 }
@@ -342,28 +381,40 @@ class _AnilistLikeTile extends StatelessWidget {
     final id = media['id'] as int?;
 
     return GestureDetector(
-      onTap: id != null ? () => context.push('/media/$id?kind=${kind.code}') : null,
+      onTap: id != null
+          ? () => context.push('/media/$id?kind=${kind.code}')
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+            child: _ChamferCover(
               child: cover != null
-                  ? CachedNetworkImage(imageUrl: cover, fit: BoxFit.cover, width: double.infinity)
+                  ? CachedNetworkImage(
+                      imageUrl: cover,
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                    )
                   : ColoredBox(
                       color: cs.surfaceContainerHighest,
-                      child: Icon(Icons.image_outlined, color: cs.onSurfaceVariant),
+                      child: Icon(
+                        Icons.image_outlined,
+                        color: cs.onSurfaceVariant,
+                      ),
                     ),
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            name,
+            name.toUpperCase(),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, height: 1.2),
+            textAlign: TextAlign.start,
+            style: evaTitleFont(
+              fontSize: 11,
+              height: 1.15,
+              color: cs.onSurface,
+            ),
           ),
         ],
       ),
@@ -398,8 +449,7 @@ class _GameTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+            child: _ChamferCover(
               child: steamId != null
                   ? _SteamChainedCover(
                       appId: steamId,
@@ -408,20 +458,31 @@ class _GameTile extends StatelessWidget {
                       fallbackIconColor: cs.onSurfaceVariant,
                     )
                   : cover != null
-                      ? CachedNetworkImage(imageUrl: cover, fit: BoxFit.cover, width: double.infinity)
-                      : ColoredBox(
-                          color: cs.surfaceContainerHighest,
-                          child: Icon(Icons.sports_esports, color: cs.onSurfaceVariant),
-                        ),
+                  ? CachedNetworkImage(
+                      imageUrl: cover,
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                    )
+                  : ColoredBox(
+                      color: cs.surfaceContainerHighest,
+                      child: Icon(
+                        Icons.sports_esports,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            name,
+            name.toUpperCase(),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, height: 1.2),
+            textAlign: TextAlign.start,
+            style: evaTitleFont(
+              fontSize: 11,
+              height: 1.15,
+              color: cs.onSurface,
+            ),
           ),
         ],
       ),
@@ -446,30 +507,41 @@ class _TraktTile extends StatelessWidget {
 
     return GestureDetector(
       onTap: id != null
-          ? () => isShow ? context.push('/trakt-show/$id') : context.push('/trakt-movie/$id')
+          ? () => isShow
+                ? context.push('/trakt-show/$id')
+                : context.push('/trakt-movie/$id')
           : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+            child: _ChamferCover(
               child: cover != null
-                  ? CachedNetworkImage(imageUrl: cover, fit: BoxFit.cover, width: double.infinity)
+                  ? CachedNetworkImage(
+                      imageUrl: cover,
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                    )
                   : ColoredBox(
                       color: cs.surfaceContainerHighest,
-                      child: Icon(isShow ? Icons.tv_rounded : Icons.movie_outlined,
-                          color: cs.onSurfaceVariant),
+                      child: Icon(
+                        isShow ? Icons.tv_rounded : Icons.movie_outlined,
+                        color: cs.onSurfaceVariant,
+                      ),
                     ),
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            name,
+            name.toUpperCase(),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, height: 1.2),
+            textAlign: TextAlign.start,
+            style: evaTitleFont(
+              fontSize: 11,
+              height: 1.15,
+              color: cs.onSurface,
+            ),
           ),
         ],
       ),
@@ -517,28 +589,30 @@ class _BookTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+            child: _ChamferCover(
               child: cover != null
                   ? CachedNetworkImage(
                       imageUrl: cover,
                       fit: BoxFit.cover,
-                      width: double.infinity)
+                      width: double.infinity,
+                    )
                   : ColoredBox(
                       color: cs.surfaceContainerHighest,
-                      child: Icon(Icons.menu_book,
-                          color: cs.onSurfaceVariant),
+                      child: Icon(Icons.menu_book, color: cs.onSurfaceVariant),
                     ),
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            name,
+            name.toUpperCase(),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-                fontSize: 11, fontWeight: FontWeight.w500, height: 1.2),
+            textAlign: TextAlign.start,
+            style: evaTitleFont(
+              fontSize: 11,
+              height: 1.15,
+              color: cs.onSurface,
+            ),
           ),
         ],
       ),
@@ -604,6 +678,22 @@ class _SteamChainedCoverState extends State<_SteamChainedCover> {
         });
         return ColoredBox(color: widget.fallbackColor);
       },
+    );
+  }
+}
+
+class _ChamferCover extends StatelessWidget {
+  const _ChamferCover({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      shape: signalChamfer(10, radius: 4, bevelBottomLeft: false),
+      clipBehavior: Clip.antiAlias,
+      child: child,
     );
   }
 }

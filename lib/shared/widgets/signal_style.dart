@@ -193,6 +193,40 @@ class SignalChamferBorder extends OutlinedBorder {
 
 String signalIndex(int n) => n.toString().padLeft(2, '0');
 
+/// Panel del estilo de la lista: bisel suave, sin borde, tinta recortada.
+class SignalSurface extends StatelessWidget {
+  const SignalSurface({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding,
+    this.color,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry? padding;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final content = padding == null
+        ? child
+        : Padding(padding: padding!, child: child);
+    return Material(
+      color: color ?? (isDark ? cs.surfaceContainerLow : cs.surface),
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: signalChamfer(14, radius: 8, bevelBottomLeft: false),
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null ? content : InkWell(onTap: onTap, child: content),
+    );
+  }
+}
+
 Color signalOnColor(Color c) =>
     ThemeData.estimateBrightnessForColor(c) == Brightness.dark
     ? Colors.white

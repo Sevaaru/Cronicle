@@ -28,11 +28,11 @@ import 'package:cronicle/features/trakt/presentation/trakt_providers.dart';
 import 'package:cronicle/l10n/app_localizations.dart';
 import 'package:cronicle/shared/models/media_kind.dart';
 import 'package:cronicle/shared/profile/profile_avatar_provider.dart';
-import 'package:cronicle/shared/widgets/anilist_markdown.dart';
 import 'package:cronicle/shared/widgets/collapsible_bio_tile.dart';
 import 'package:cronicle/shared/widgets/fullscreen_image_viewer.dart';
-import 'package:cronicle/shared/widgets/glass_card.dart';
+import 'package:cronicle/shared/widgets/eva_style.dart';
 import 'package:cronicle/shared/widgets/profile_leading_circle.dart';
+import 'package:cronicle/shared/widgets/signal_style.dart';
 
 Future<void> _showFullscreenMemoryImage(BuildContext context, Uint8List bytes) {
   return showDialog<void>(
@@ -60,7 +60,10 @@ Future<void> _showFullscreenMemoryImage(BuildContext context, Uint8List bytes) {
                     color: Colors.black54,
                     shape: const CircleBorder(),
                     child: IconButton(
-                      icon: const Icon(Icons.close_rounded, color: Colors.white),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: Colors.white,
+                      ),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ),
@@ -89,24 +92,36 @@ class ProfilePage extends ConsumerWidget {
         leading: const ProfileLeadingCloseButton(),
         leadingWidth: kProfileLeadingWidth,
         automaticallyImplyLeading: false,
-        title: Text(l10n.profileTitle),
+        title: Text(
+          l10n.profileTitle.toUpperCase(),
+          style: signalFont(fontSize: 16, letterSpacing: 1.4),
+        ),
       ),
-      body: tokenAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => Center(child: Text(l10n.errorLoadingProfile)),
-        data: (token) {
-          if (token == null) {
-            return _NotLoggedIn();
-          }
-          return profileAsync.when(
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: SignalGridBackdrop(
+              color: nervOrange(Theme.of(context).brightness).withAlpha(28),
+            ),
+          ),
+          tokenAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(child: Text('Error: $e')),
-            data: (profile) {
-              if (profile == null) return _NotLoggedIn();
-              return _ProfileContent(profile: profile);
+            error: (_, _) => Center(child: Text(l10n.errorLoadingProfile)),
+            data: (token) {
+              if (token == null) {
+                return _NotLoggedIn();
+              }
+              return profileAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => Center(child: Text('Error: $e')),
+                data: (profile) {
+                  if (profile == null) return _NotLoggedIn();
+                  return _ProfileContent(profile: profile);
+                },
+              );
             },
-          );
-        },
+          ),
+        ],
       ),
     );
   }
@@ -123,7 +138,8 @@ class _NotLoggedIn extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
       children: [
-        GlassCard(
+        SignalSurface(
+          padding: const EdgeInsets.all(16),
           child: Column(
             children: [
               Stack(
@@ -135,11 +151,15 @@ class _NotLoggedIn extends ConsumerWidget {
                     backgroundImage: resolvedAvatar.memoryBytes != null
                         ? MemoryImage(resolvedAvatar.memoryBytes!)
                         : (resolvedAvatar.networkUrl != null &&
-                                  resolvedAvatar.networkUrl!.isNotEmpty)
-                            ? CachedNetworkImageProvider(resolvedAvatar.networkUrl!)
-                            : null,
+                              resolvedAvatar.networkUrl!.isNotEmpty)
+                        ? CachedNetworkImageProvider(resolvedAvatar.networkUrl!)
+                        : null,
                     child: !resolvedAvatar.hasImage
-                        ? Icon(Icons.person_outline, size: 40, color: cs.onSurfaceVariant)
+                        ? Icon(
+                            Icons.person_outline,
+                            size: 40,
+                            color: cs.onSurfaceVariant,
+                          )
                         : null,
                   ),
                   Positioned(
@@ -152,17 +172,32 @@ class _NotLoggedIn extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              Text(l10n.profileLocalUser,
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: cs.onSurface)),
+              Text(
+                l10n.profileLocalUser,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: cs.onSurface,
+                ),
+              ),
               const SizedBox(height: 4),
-              Text(l10n.profileConnectHint,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+              Text(
+                l10n.profileConnectHint,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+              ),
             ],
           ),
         ),
         const SizedBox(height: 16),
-        Text(l10n.profileLocalLibrary, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: cs.onSurface)),
+        Text(
+          l10n.profileLocalLibrary,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: cs.onSurface,
+          ),
+        ),
         const SizedBox(height: 8),
         StreamBuilder<List<dynamic>>(
           stream: libraryStream,
@@ -174,25 +209,37 @@ class _NotLoggedIn extends ConsumerWidget {
               counts[kind] = (counts[kind] ?? 0) + 1;
             }
             if (entries.isEmpty) {
-              return GlassCard(
+              return SignalSurface(
+                padding: const EdgeInsets.all(16),
                 child: Center(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Text(l10n.profileLibraryEmpty,
-                        style: TextStyle(color: cs.onSurfaceVariant)),
+                    child: Text(
+                      l10n.profileLibraryEmpty,
+                      style: TextStyle(color: cs.onSurfaceVariant),
+                    ),
                   ),
                 ),
               );
             }
-            return GlassCard(
+            return SignalSurface(
+              padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
-                  _StatRow(Icons.collections_bookmark, 'Total',
-                      '${entries.length}', cs.primary),
+                  _StatRow(
+                    Icons.collections_bookmark,
+                    'Total',
+                    '${entries.length}',
+                    cs.primary,
+                  ),
                   for (final kind in MediaKind.values)
                     if ((counts[kind] ?? 0) > 0)
-                      _StatRow(_kindIcon(kind), mediaKindLabel(kind, l10n),
-                          '${counts[kind]}', _kindColor(kind, cs)),
+                      _StatRow(
+                        _kindIcon(kind),
+                        mediaKindLabel(kind, l10n),
+                        '${counts[kind]}',
+                        _kindColor(kind, cs),
+                      ),
                 ],
               ),
             );
@@ -201,10 +248,7 @@ class _NotLoggedIn extends ConsumerWidget {
         const SizedBox(height: 16),
         const _FavoritesPreviewSection(),
         const SizedBox(height: 16),
-        _TrophyRoomNavTile(
-          l10n: l10n,
-          colorScheme: cs,
-        ),
+        _TrophyRoomNavTile(l10n: l10n, colorScheme: cs),
         const SizedBox(height: 12),
         _SteamNavTile(l10n: l10n, colorScheme: cs),
       ],
@@ -227,7 +271,6 @@ class _FavoritesPreviewSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cs = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
 
     final favGames = ref.watch(favoriteGamesProvider);
@@ -265,7 +308,9 @@ class _FavoritesPreviewSection extends ConsumerWidget {
         .toList();
 
     List<ProfileFavPreviewThumb> thumbsFromNodes(
-        List<dynamic> nodes, IconData fb) {
+      List<dynamic> nodes,
+      IconData fb,
+    ) {
       return nodes.take(80).map((raw) {
         final m = raw as Map<String, dynamic>;
         final u = (m['coverImage'] as Map?)?['large'] as String?;
@@ -274,7 +319,8 @@ class _FavoritesPreviewSection extends ConsumerWidget {
     }
 
     List<ProfileFavPreviewThumb> thumbsFromBookFavorites(
-        List<Map<String, dynamic>> books) {
+      List<Map<String, dynamic>> books,
+    ) {
       return books.take(80).map((m) {
         final u = (m['coverImage'] as Map?)?['large'] as String?;
         return ProfileFavPreviewThumb(
@@ -287,7 +333,8 @@ class _FavoritesPreviewSection extends ConsumerWidget {
     List<ProfileFavPreviewThumb> thumbsFromCharStaff(List<dynamic> nodes) {
       return nodes.take(80).map((raw) {
         final m = raw as Map<String, dynamic>;
-        final u = (m['image'] as Map?)?['large'] as String? ??
+        final u =
+            (m['image'] as Map?)?['large'] as String? ??
             (m['image'] as Map?)?['medium'] as String?;
         return ProfileFavPreviewThumb(imageUrl: u, fallbackIcon: Icons.person);
       }).toList();
@@ -295,92 +342,124 @@ class _FavoritesPreviewSection extends ConsumerWidget {
 
     final previewRows = <Widget>[];
     if (favAnimeMerged.isNotEmpty) {
-      previewRows.add(ProfileFavoritesPreviewRow(
-        icon: Icons.animation_rounded,
-        iconColor: Colors.red.shade400,
-        title: l10n.sectionFavAnime,
-        count: favAnimeMerged.length,
-        thumbs: thumbsFromNodes(favAnimeMerged, Icons.animation_rounded),
-        onTap: () => context.push(
-            '/profile/favorites/${ProfileFavoritesKind.anime.segment}'),
-      ));
+      previewRows.add(
+        ProfileFavoritesPreviewRow(
+          index: previewRows.length + 1,
+          icon: Icons.animation_rounded,
+          iconColor: Colors.red.shade400,
+          title: l10n.sectionFavAnime,
+          count: favAnimeMerged.length,
+          thumbs: thumbsFromNodes(favAnimeMerged, Icons.animation_rounded),
+          onTap: () => context.push(
+            '/profile/favorites/${ProfileFavoritesKind.anime.segment}',
+          ),
+        ),
+      );
     }
     if (favMangaMerged.isNotEmpty) {
-      previewRows.add(ProfileFavoritesPreviewRow(
-        icon: Icons.menu_book_rounded,
-        iconColor: Colors.deepPurple,
-        title: l10n.sectionFavManga,
-        count: favMangaMerged.length,
-        thumbs: thumbsFromNodes(favMangaMerged, Icons.menu_book_rounded),
-        onTap: () => context.push(
-            '/profile/favorites/${ProfileFavoritesKind.manga.segment}'),
-      ));
+      previewRows.add(
+        ProfileFavoritesPreviewRow(
+          index: previewRows.length + 1,
+          icon: Icons.menu_book_rounded,
+          iconColor: Colors.deepPurple,
+          title: l10n.sectionFavManga,
+          count: favMangaMerged.length,
+          thumbs: thumbsFromNodes(favMangaMerged, Icons.menu_book_rounded),
+          onTap: () => context.push(
+            '/profile/favorites/${ProfileFavoritesKind.manga.segment}',
+          ),
+        ),
+      );
     }
     if (favMovies.isNotEmpty) {
-      previewRows.add(ProfileFavoritesPreviewRow(
-        icon: Icons.movie_outlined,
-        iconColor: Colors.amber.shade700,
-        title: l10n.sectionFavTraktMovies,
-        count: favMovies.length,
-        thumbs: thumbsFromNodes(favMovies, Icons.movie_outlined),
-        onTap: () => context.push(
-            '/profile/favorites/${ProfileFavoritesKind.movies.segment}'),
-      ));
+      previewRows.add(
+        ProfileFavoritesPreviewRow(
+          index: previewRows.length + 1,
+          icon: Icons.movie_outlined,
+          iconColor: Colors.amber.shade700,
+          title: l10n.sectionFavTraktMovies,
+          count: favMovies.length,
+          thumbs: thumbsFromNodes(favMovies, Icons.movie_outlined),
+          onTap: () => context.push(
+            '/profile/favorites/${ProfileFavoritesKind.movies.segment}',
+          ),
+        ),
+      );
     }
     if (favShows.isNotEmpty) {
-      previewRows.add(ProfileFavoritesPreviewRow(
-        icon: Icons.tv_rounded,
-        iconColor: Colors.teal,
-        title: l10n.sectionFavTraktShows,
-        count: favShows.length,
-        thumbs: thumbsFromNodes(favShows, Icons.tv_rounded),
-        onTap: () => context
-            .push('/profile/favorites/${ProfileFavoritesKind.tv.segment}'),
-      ));
+      previewRows.add(
+        ProfileFavoritesPreviewRow(
+          index: previewRows.length + 1,
+          icon: Icons.tv_rounded,
+          iconColor: Colors.teal,
+          title: l10n.sectionFavTraktShows,
+          count: favShows.length,
+          thumbs: thumbsFromNodes(favShows, Icons.tv_rounded),
+          onTap: () => context.push(
+            '/profile/favorites/${ProfileFavoritesKind.tv.segment}',
+          ),
+        ),
+      );
     }
     if (favGames.isNotEmpty) {
-      previewRows.add(ProfileFavoritesPreviewRow(
-        icon: Icons.sports_esports_rounded,
-        iconColor: Colors.redAccent.shade400,
-        title: l10n.sectionFavGames,
-        count: favGames.length,
-        thumbs: thumbsFromNodes(favGames, Icons.sports_esports_rounded),
-        onTap: () => context.push(
-            '/profile/favorites/${ProfileFavoritesKind.games.segment}'),
-      ));
+      previewRows.add(
+        ProfileFavoritesPreviewRow(
+          index: previewRows.length + 1,
+          icon: Icons.sports_esports_rounded,
+          iconColor: Colors.redAccent.shade400,
+          title: l10n.sectionFavGames,
+          count: favGames.length,
+          thumbs: thumbsFromNodes(favGames, Icons.sports_esports_rounded),
+          onTap: () => context.push(
+            '/profile/favorites/${ProfileFavoritesKind.games.segment}',
+          ),
+        ),
+      );
     }
     if (favBooks.isNotEmpty) {
-      previewRows.add(ProfileFavoritesPreviewRow(
-        icon: Icons.auto_stories_rounded,
-        iconColor: Colors.brown.shade500,
-        title: l10n.sectionFavBooks,
-        count: favBooks.length,
-        thumbs: thumbsFromBookFavorites(favBooks),
-        onTap: () => context.push(
-            '/profile/favorites/${ProfileFavoritesKind.books.segment}'),
-      ));
+      previewRows.add(
+        ProfileFavoritesPreviewRow(
+          index: previewRows.length + 1,
+          icon: Icons.auto_stories_rounded,
+          iconColor: Colors.brown.shade500,
+          title: l10n.sectionFavBooks,
+          count: favBooks.length,
+          thumbs: thumbsFromBookFavorites(favBooks),
+          onTap: () => context.push(
+            '/profile/favorites/${ProfileFavoritesKind.books.segment}',
+          ),
+        ),
+      );
     }
     if (favCharsMerged.isNotEmpty) {
-      previewRows.add(ProfileFavoritesPreviewRow(
-        icon: Icons.face_rounded,
-        iconColor: Colors.pinkAccent,
-        title: l10n.sectionFavCharacters,
-        count: favCharsMerged.length,
-        thumbs: thumbsFromCharStaff(favCharsMerged),
-        onTap: () => context.push(
-            '/profile/favorites/${ProfileFavoritesKind.characters.segment}'),
-      ));
+      previewRows.add(
+        ProfileFavoritesPreviewRow(
+          index: previewRows.length + 1,
+          icon: Icons.face_rounded,
+          iconColor: Colors.pinkAccent,
+          title: l10n.sectionFavCharacters,
+          count: favCharsMerged.length,
+          thumbs: thumbsFromCharStaff(favCharsMerged),
+          onTap: () => context.push(
+            '/profile/favorites/${ProfileFavoritesKind.characters.segment}',
+          ),
+        ),
+      );
     }
     if (favStaffMerged.isNotEmpty) {
-      previewRows.add(ProfileFavoritesPreviewRow(
-        icon: Icons.badge_rounded,
-        iconColor: Colors.indigoAccent,
-        title: l10n.sectionFavStaff,
-        count: favStaffMerged.length,
-        thumbs: thumbsFromCharStaff(favStaffMerged),
-        onTap: () => context.push(
-            '/profile/favorites/${ProfileFavoritesKind.staff.segment}'),
-      ));
+      previewRows.add(
+        ProfileFavoritesPreviewRow(
+          index: previewRows.length + 1,
+          icon: Icons.badge_rounded,
+          iconColor: Colors.indigoAccent,
+          title: l10n.sectionFavStaff,
+          count: favStaffMerged.length,
+          thumbs: thumbsFromCharStaff(favStaffMerged),
+          onTap: () => context.push(
+            '/profile/favorites/${ProfileFavoritesKind.staff.segment}',
+          ),
+        ),
+      );
     }
 
     if (previewRows.isEmpty) return const SizedBox.shrink();
@@ -394,23 +473,10 @@ class _FavoritesPreviewSection extends ConsumerWidget {
           Colors.red.shade400,
         ),
         const SizedBox(height: 8),
-        GlassCard(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < previewRows.length; i++) ...[
-                if (i > 0)
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: cs.outlineVariant.withValues(alpha: 0.32),
-                  ),
-                previewRows[i],
-              ],
-            ],
-          ),
-        ),
+        for (var i = 0; i < previewRows.length; i++) ...[
+          if (i > 0) const SizedBox(height: 8),
+          previewRows[i],
+        ],
       ],
     );
   }
@@ -428,7 +494,9 @@ class _ProfileContentState extends ConsumerState<_ProfileContent> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _tryRefreshTraktAvatar());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _tryRefreshTraktAvatar(),
+    );
   }
 
   Future<void> _tryRefreshTraktAvatar() async {
@@ -456,7 +524,6 @@ class _ProfileContentState extends ConsumerState<_ProfileContent> {
     final about = profile['about'] as String?;
     final siteUrl = profile['siteUrl'] as String?;
 
-
     final favs = profile['favourites'] as Map<String, dynamic>? ?? {};
     final favAnime = (favs['anime'] as Map?)?['nodes'] as List? ?? [];
     final favManga = (favs['manga'] as Map?)?['nodes'] as List? ?? [];
@@ -476,122 +543,158 @@ class _ProfileContentState extends ConsumerState<_ProfileContent> {
               SizedBox(
                 height: headerStackHeight,
                 child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: bannerH,
-                    child: GestureDetector(
-                    onTap: banner != null ? () => showFullscreenImage(context, banner) : null,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        image: banner != null
-                            ? DecorationImage(
-                                image: CachedNetworkImageProvider(banner),
-                                fit: BoxFit.cover,
-                                colorFilter: ColorFilter.mode(
-                                    Colors.black.withAlpha(80), BlendMode.darken),
-                              )
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: bannerH,
+                      child: GestureDetector(
+                        onTap: banner != null
+                            ? () => showFullscreenImage(context, banner)
                             : null,
-                        color: banner == null ? cs.primaryContainer : null,
-                      ),
-                    ),
-                  ),
-                  ),
-                  Positioned(
-                    left: 16, right: 16, top: avatarRowTop,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                GestureDetector(
-                                  onTap: () async {
-                                    if (primaryAvatarBytes != null &&
-                                        primaryAvatarBytes.isNotEmpty) {
-                                      await _showFullscreenMemoryImage(
-                                        context,
-                                        primaryAvatarBytes,
-                                      );
-                                      return;
-                                    }
-                                    if (primaryAvatarUrl != null &&
-                                        primaryAvatarUrl.isNotEmpty) {
-                                      showFullscreenImage(context, primaryAvatarUrl);
-                                    }
-                                  },
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: cs.surface, width: 4),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            image: banner != null
+                                ? DecorationImage(
+                                    image: CachedNetworkImageProvider(banner),
+                                    fit: BoxFit.cover,
+                                    colorFilter: ColorFilter.mode(
+                                      Colors.black.withAlpha(80),
+                                      BlendMode.darken,
                                     ),
-                                    child: CircleAvatar(
-                                      radius: 38,
-                                      backgroundImage: primaryAvatarBytes != null
-                                          ? MemoryImage(primaryAvatarBytes)
-                                          : (primaryAvatarUrl != null
-                                                ? CachedNetworkImageProvider(primaryAvatarUrl)
-                                                : null),
-                                      child: !resolvedAvatar.hasImage && primaryAvatarUrl == null
-                                          ? Text(name.isNotEmpty ? name[0].toUpperCase() : '?',
-                                              style: const TextStyle(fontSize: 28))
-                                          : null,
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  right: -4,
-                                  bottom: -4,
-                                  child: _AvatarSettingsFab(
-                                    onTap: () => _showAvatarSettingsSheet(context),
-                                    backgroundColor: cs.surface,
-                                    foregroundColor: cs.onSurface,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 4),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: cs.surface.withAlpha(200),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(name,
-                                      style: const TextStyle(
-                                          fontSize: 20, fontWeight: FontWeight.w700)),
-                                ),
-                                if (siteUrl != null)
-                                  Padding(
-                                    padding: const EdgeInsets.only(left: 8, top: 2),
-                                    child: Text('anilist.co',
-                                        style: TextStyle(
-                                            fontSize: 12, color: cs.onSurfaceVariant)),
-                                  ),
-                              ],
-                            ),
+                                  )
+                                : null,
+                            color: banner == null ? cs.primaryContainer : null,
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                    Positioned(
+                      left: 16,
+                      right: 16,
+                      top: avatarRowTop,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  GestureDetector(
+                                    onTap: () async {
+                                      if (primaryAvatarBytes != null &&
+                                          primaryAvatarBytes.isNotEmpty) {
+                                        await _showFullscreenMemoryImage(
+                                          context,
+                                          primaryAvatarBytes,
+                                        );
+                                        return;
+                                      }
+                                      if (primaryAvatarUrl != null &&
+                                          primaryAvatarUrl.isNotEmpty) {
+                                        showFullscreenImage(
+                                          context,
+                                          primaryAvatarUrl,
+                                        );
+                                      }
+                                    },
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: cs.surface,
+                                          width: 4,
+                                        ),
+                                      ),
+                                      child: CircleAvatar(
+                                        radius: 38,
+                                        backgroundImage:
+                                            primaryAvatarBytes != null
+                                            ? MemoryImage(primaryAvatarBytes)
+                                            : (primaryAvatarUrl != null
+                                                  ? CachedNetworkImageProvider(
+                                                      primaryAvatarUrl,
+                                                    )
+                                                  : null),
+                                        child:
+                                            !resolvedAvatar.hasImage &&
+                                                primaryAvatarUrl == null
+                                            ? Text(
+                                                name.isNotEmpty
+                                                    ? name[0].toUpperCase()
+                                                    : '?',
+                                                style: const TextStyle(
+                                                  fontSize: 28,
+                                                ),
+                                              )
+                                            : null,
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    right: -4,
+                                    bottom: -4,
+                                    child: _AvatarSettingsFab(
+                                      onTap: () =>
+                                          _showAvatarSettingsSheet(context),
+                                      backgroundColor: cs.surface,
+                                      foregroundColor: cs.onSurface,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: cs.surface.withAlpha(230),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      name.toUpperCase(),
+                                      style: evaTitleFont(
+                                        fontSize: 20,
+                                        color: cs.onSurface,
+                                      ),
+                                    ),
+                                  ),
+                                  if (siteUrl != null)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 2),
+                                      child: Text(
+                                        'ANILIST.CO',
+                                        style: signalFont(
+                                          fontSize: 11,
+                                          letterSpacing: 1.2,
+                                          color: cs.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
               if (anilistUserId > 0)
                 Padding(
@@ -631,7 +734,11 @@ class _ProfileContentState extends ConsumerState<_ProfileContent> {
 
               const SizedBox(height: 16),
 
-              ProfileStatsSectionHeader(l10n.sectionConnectedAccounts, Icons.link_rounded, cs.tertiary),
+              ProfileStatsSectionHeader(
+                l10n.sectionConnectedAccounts,
+                Icons.link_rounded,
+                cs.tertiary,
+              ),
               const SizedBox(height: 8),
               _ConnectedAccountTile(
                 title: l10n.anilistTitle,
@@ -751,7 +858,10 @@ class _ProfileAvatarPreferencesCardState
     Uint8List? best;
     final scales = <double>[1.0, 0.8, 0.65, 0.5, 0.4, 0.3];
     for (final scale in scales) {
-      final dimension = (_maxAvatarDimension * scale).round().clamp(96, _maxAvatarDimension);
+      final dimension = (_maxAvatarDimension * scale).round().clamp(
+        96,
+        _maxAvatarDimension,
+      );
       try {
         final codec = await ui.instantiateImageCodec(
           input,
@@ -759,7 +869,9 @@ class _ProfileAvatarPreferencesCardState
           targetHeight: dimension,
         );
         final frame = await codec.getNextFrame();
-        final data = await frame.image.toByteData(format: ui.ImageByteFormat.png);
+        final data = await frame.image.toByteData(
+          format: ui.ImageByteFormat.png,
+        );
         codec.dispose();
         frame.image.dispose();
         final out = data?.buffer.asUint8List();
@@ -770,8 +882,7 @@ class _ProfileAvatarPreferencesCardState
         if (out.lengthInBytes <= _maxAvatarBytes) {
           return out;
         }
-      } catch (_) {
-      }
+      } catch (_) {}
     }
     return best;
   }
@@ -835,7 +946,9 @@ class _ProfileAvatarPreferencesCardState
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('La imagen es demasiado pesada. Elige una foto mas pequena.'),
+            content: Text(
+              'La imagen es demasiado pesada. Elige una foto mas pequena.',
+            ),
           ),
         );
         return;
@@ -881,7 +994,9 @@ class _ProfileAvatarPreferencesCardState
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
-            onTap: () => ref.read(profileAvatarSourceSettingProvider.notifier).set(value),
+            onTap: () => ref
+                .read(profileAvatarSourceSettingProvider.notifier)
+                .set(value),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               curve: Curves.easeOutCubic,
@@ -915,7 +1030,9 @@ class _ProfileAvatarPreferencesCardState
                       softWrap: false,
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w600,
                         color: selected ? cs.onSurface : cs.onSurfaceVariant,
                       ),
                     ),
@@ -928,7 +1045,8 @@ class _ProfileAvatarPreferencesCardState
       );
     }
 
-    return GlassCard(
+    return SignalSurface(
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -940,11 +1058,14 @@ class _ProfileAvatarPreferencesCardState
                 backgroundImage: resolvedAvatar.memoryBytes != null
                     ? MemoryImage(resolvedAvatar.memoryBytes!)
                     : (resolvedAvatar.networkUrl != null &&
-                              resolvedAvatar.networkUrl!.isNotEmpty)
-                        ? CachedNetworkImageProvider(resolvedAvatar.networkUrl!)
-                        : null,
+                          resolvedAvatar.networkUrl!.isNotEmpty)
+                    ? CachedNetworkImageProvider(resolvedAvatar.networkUrl!)
+                    : null,
                 child: !resolvedAvatar.hasImage
-                    ? Icon(Icons.person_outline_rounded, color: cs.onSurfaceVariant)
+                    ? Icon(
+                        Icons.person_outline_rounded,
+                        color: cs.onSurfaceVariant,
+                      )
                     : null,
               ),
               const SizedBox(width: 12),
@@ -970,7 +1091,10 @@ class _ProfileAvatarPreferencesCardState
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       softWrap: false,
-                      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: cs.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -988,7 +1112,9 @@ class _ProfileAvatarPreferencesCardState
             decoration: BoxDecoration(
               color: cs.surfaceContainerLowest,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.55)),
+              border: Border.all(
+                color: cs.outlineVariant.withValues(alpha: 0.55),
+              ),
             ),
             child: Row(
               children: [
@@ -1052,11 +1178,15 @@ class _ProfileAvatarPreferencesCardState
                       FilledButton.icon(
                         onPressed: _busy ? null : _pickLocalAvatar,
                         icon: const Icon(Icons.crop_rounded),
-                        label: Text(_busy ? 'Procesando...' : 'Elegir y recortar'),
+                        label: Text(
+                          _busy ? 'Procesando...' : 'Elegir y recortar',
+                        ),
                       ),
                       if (localBytes != null)
                         OutlinedButton.icon(
-                          onPressed: () => ref.read(localProfileAvatarProvider.notifier).clear(),
+                          onPressed: () => ref
+                              .read(localProfileAvatarProvider.notifier)
+                              .clear(),
                           icon: const Icon(Icons.delete_outline_rounded),
                           label: const Text('Quitar foto local'),
                         ),
@@ -1145,17 +1275,15 @@ class _AvatarCropDialogState extends State<_AvatarCropDialog> {
   Offset _startOffset = Offset.zero;
   Offset _startFocal = Offset.zero;
 
-    double get _devicePixelRatio =>
-    MediaQuery.maybeOf(context)?.devicePixelRatio ??
-    ui.PlatformDispatcher.instance.views.first.devicePixelRatio;
+  double get _devicePixelRatio =>
+      MediaQuery.maybeOf(context)?.devicePixelRatio ??
+      ui.PlatformDispatcher.instance.views.first.devicePixelRatio;
 
-    double get _imageLogicalW => widget.image.width / _devicePixelRatio;
-    double get _imageLogicalH => widget.image.height / _devicePixelRatio;
+  double get _imageLogicalW => widget.image.width / _devicePixelRatio;
+  double get _imageLogicalH => widget.image.height / _devicePixelRatio;
 
-  double get _baseScale => math.max(
-      _viewport / _imageLogicalW,
-      _viewport / _imageLogicalH,
-      );
+  double get _baseScale =>
+      math.max(_viewport / _imageLogicalW, _viewport / _imageLogicalH);
 
   double get _renderScale => _baseScale * _scale;
 
@@ -1174,7 +1302,8 @@ class _AvatarCropDialogState extends State<_AvatarCropDialog> {
   Future<Uint8List?> _exportCropped() async {
     final outputSize = 512;
     final boundary =
-        _cropPreviewKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+        _cropPreviewKey.currentContext?.findRenderObject()
+            as RenderRepaintBoundary?;
     if (boundary == null) return null;
     final pixelRatio = (outputSize / _viewport).clamp(1.0, 6.0);
     final image = await boundary.toImage(pixelRatio: pixelRatio);
@@ -1219,8 +1348,13 @@ class _AvatarCropDialogState extends State<_AvatarCropDialog> {
                         },
                         onScaleUpdate: (details) {
                           setState(() {
-                            _scale = (_startScale * details.scale).clamp(_minScale, _maxScale);
-                            _offset = _startOffset + (details.focalPoint - _startFocal);
+                            _scale = (_startScale * details.scale).clamp(
+                              _minScale,
+                              _maxScale,
+                            );
+                            _offset =
+                                _startOffset +
+                                (details.focalPoint - _startFocal);
                             _clampOffset();
                           });
                         },
@@ -1230,9 +1364,7 @@ class _AvatarCropDialogState extends State<_AvatarCropDialog> {
                             child: Container(
                               width: cropSide,
                               height: cropSide,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                              ),
+                              decoration: BoxDecoration(shape: BoxShape.circle),
                               child: ClipOval(
                                 child: Transform.translate(
                                   offset: _offset,
@@ -1257,7 +1389,11 @@ class _AvatarCropDialogState extends State<_AvatarCropDialog> {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Icon(Icons.zoom_out_rounded, size: 18, color: cs.onSurfaceVariant),
+                    Icon(
+                      Icons.zoom_out_rounded,
+                      size: 18,
+                      color: cs.onSurfaceVariant,
+                    ),
                     Expanded(
                       child: Slider(
                         value: _scale,
@@ -1271,7 +1407,11 @@ class _AvatarCropDialogState extends State<_AvatarCropDialog> {
                         },
                       ),
                     ),
-                    Icon(Icons.zoom_in_rounded, size: 18, color: cs.onSurfaceVariant),
+                    Icon(
+                      Icons.zoom_in_rounded,
+                      size: 18,
+                      color: cs.onSurfaceVariant,
+                    ),
                   ],
                 ),
                 Text(
@@ -1302,105 +1442,60 @@ class _AvatarCropDialogState extends State<_AvatarCropDialog> {
 }
 
 class _PersonalStatsNavTile extends StatelessWidget {
-  const _PersonalStatsNavTile({
-    required this.l10n,
-    required this.colorScheme,
-  });
+  const _PersonalStatsNavTile({required this.l10n, required this.colorScheme});
 
   final AppLocalizations l10n;
   final ColorScheme colorScheme;
 
-  static const double _radius = 22;
-
   @override
   Widget build(BuildContext context) {
     final cs = colorScheme;
-    return Material(
-      color: cs.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(_radius),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(_radius),
-        onTap: () => context.push('/profile/personal-stats'),
-        splashColor: cs.primary.withValues(alpha: 0.14),
-        highlightColor: cs.primary.withValues(alpha: 0.06),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: cs.primaryContainer,
-                  borderRadius: BorderRadius.circular(16),
+    final orange = nervOrange(Theme.of(context).brightness);
+    return SignalSurface(
+      onTap: () => context.push('/profile/personal-stats'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      child: Row(
+        children: [
+          Icon(Icons.insights_sharp, color: orange, size: 28),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.profilePersonalStatsTitle.toUpperCase(),
+                  style: evaTitleFont(fontSize: 15, color: cs.onSurface),
                 ),
-                child: Icon(
-                  Icons.insights_rounded,
-                  color: cs.onPrimaryContainer,
-                  size: 26,
+                const SizedBox(height: 4),
+                Text(
+                  l10n.profilePersonalStatsSubtitle,
+                  style: signalFont(
+                    fontSize: 11,
+                    letterSpacing: 0.4,
+                    height: 1.3,
+                    color: cs.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.profilePersonalStatsTitle,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15.5,
-                        color: cs.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      l10n.profilePersonalStatsSubtitle,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: cs.onSurfaceVariant,
-                        height: 1.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: cs.surfaceContainerHighest,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.arrow_forward_rounded,
-                  color: cs.onSurfaceVariant,
-                  size: 18,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+          Icon(Icons.chevron_right_sharp, color: cs.onSurfaceVariant, size: 26),
+        ],
       ),
     );
   }
 }
 
 class _TrophyRoomNavTile extends ConsumerWidget {
-  const _TrophyRoomNavTile({
-    required this.l10n,
-    required this.colorScheme,
-  });
+  const _TrophyRoomNavTile({required this.l10n, required this.colorScheme});
 
   final AppLocalizations l10n;
   final ColorScheme colorScheme;
 
-  static const double _radius = 22;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = colorScheme;
+    final orange = nervOrange(Theme.of(context).brightness);
     final isEs = Localizations.localeOf(context).languageCode == 'es';
     final state = ref.watch(achievementsProvider);
     final unlocked = state.values.where((s) => s.isUnlocked).length;
@@ -1410,75 +1505,38 @@ class _TrophyRoomNavTile extends ConsumerWidget {
       return sum + (s?.isUnlocked == true ? a.tier.points : 0);
     });
 
-    return Material(
-      color: cs.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(_radius),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(_radius),
-        onTap: () => context.push('/profile/trophies'),
-        splashColor: cs.tertiary.withValues(alpha: 0.14),
-        highlightColor: cs.tertiary.withValues(alpha: 0.06),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: cs.tertiaryContainer,
-                  borderRadius: BorderRadius.circular(16),
+    return SignalSurface(
+      onTap: () => context.push('/profile/trophies'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      child: Row(
+        children: [
+          Icon(Icons.emoji_events_sharp, color: orange, size: 28),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  (isEs ? 'Sala de trofeos' : 'Trophy room').toUpperCase(),
+                  style: evaTitleFont(fontSize: 15, color: cs.onSurface),
                 ),
-                child: Icon(
-                  Icons.emoji_events_rounded,
-                  color: cs.onTertiaryContainer,
-                  size: 26,
+                const SizedBox(height: 4),
+                Text(
+                  isEs
+                      ? '$unlocked/$total logros · $earnedPoints pts'
+                      : '$unlocked/$total achievements · $earnedPoints pts',
+                  style: signalFont(
+                    fontSize: 11,
+                    letterSpacing: 0.4,
+                    height: 1.3,
+                    color: cs.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isEs ? 'Sala de Trofeos' : 'Trophy Room',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15.5,
-                        color: cs.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      isEs
-                          ? '$unlocked/$total logros · $earnedPoints pts'
-                          : '$unlocked/$total achievements · $earnedPoints pts',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: cs.onSurfaceVariant,
-                        height: 1.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: cs.surfaceContainerHighest,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.arrow_forward_rounded,
-                  color: cs.onSurfaceVariant,
-                  size: 18,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+          Icon(Icons.chevron_right_sharp, color: cs.onSurfaceVariant, size: 26),
+        ],
       ),
     );
   }
@@ -1506,102 +1564,69 @@ class _ConnectedAccountTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Material(
-      color: cs.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
-        child: Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: iconWidget != null
-                    ? Colors.transparent
-                    : accent.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: iconWidget ?? Icon(icon, color: accent, size: 22),
+    final orange = nervOrange(Theme.of(context).brightness);
+    return SignalSurface(
+      padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: iconWidget != null
+                  ? Colors.transparent
+                  : accent.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(14),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
+            child: iconWidget ?? Icon(icon, color: accent, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title.toUpperCase(),
+                  style: evaTitleFont(fontSize: 15, color: cs.onSurface),
+                ),
+                if (subtitle != null && subtitle!.isNotEmpty) ...[
+                  const SizedBox(height: 2),
                   Text(
-                    title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14.5,
-                      color: cs.onSurface,
+                    subtitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: signalFont(
+                      fontSize: 11,
+                      letterSpacing: 0.4,
+                      color: cs.onSurfaceVariant,
                     ),
                   ),
-                  if (subtitle != null && subtitle!.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: cs.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
                 ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          if (loading)
+            SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: cs.primary,
+              ),
+            )
+          else
+            Text(
+              connected ? 'LINKED' : 'OFF',
+              style: signalFont(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1,
+                color: connected ? orange : cs.onSurfaceVariant,
               ),
             ),
-            const SizedBox(width: 10),
-            if (loading)
-              SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: cs.primary,
-                ),
-              )
-            else
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: connected
-                      ? Colors.green.withValues(alpha: 0.18)
-                      : cs.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      connected
-                          ? Icons.check_circle_rounded
-                          : Icons.link_off_rounded,
-                      size: 14,
-                      color: connected
-                          ? Colors.green.shade400
-                          : cs.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      connected ? 'Linked' : 'Off',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: connected
-                            ? Colors.green.shade400
-                            : cs.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -1623,8 +1648,20 @@ class _StatRow extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: color),
           const SizedBox(width: 10),
-          Expanded(child: Text(label, style: TextStyle(fontSize: 13, color: cs.onSurface))),
-          Text(value, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: cs.onSurface)),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 13, color: cs.onSurface),
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: cs.onSurface,
+            ),
+          ),
         ],
       ),
     );
@@ -1639,9 +1676,8 @@ class _FavoriteAnilistMediaCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final title = item['title'] as Map<String, dynamic>? ?? {};
-    final name = (title['english'] as String?) ??
-        (title['romaji'] as String?) ??
-        '';
+    final name =
+        (title['english'] as String?) ?? (title['romaji'] as String?) ?? '';
     final cover = (item['coverImage'] as Map?)?['large'] as String?;
     final id = (item['id'] as num?)?.toInt();
     final isManga =
@@ -1670,7 +1706,9 @@ class _FavoriteAnilistMediaCard extends StatelessWidget {
                       height: 130,
                       color: cs.surfaceContainerHighest,
                       child: Icon(
-                        isManga ? Icons.menu_book_rounded : Icons.animation_rounded,
+                        isManga
+                            ? Icons.menu_book_rounded
+                            : Icons.animation_rounded,
                       ),
                     ),
             ),
@@ -1696,9 +1734,8 @@ class _FavoriteGameCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final title = game['title'] as Map<String, dynamic>? ?? {};
-    final name = (title['english'] as String?) ??
-        (title['romaji'] as String?) ??
-        '';
+    final name =
+        (title['english'] as String?) ?? (title['romaji'] as String?) ?? '';
     final cover = (game['coverImage'] as Map?)?['large'] as String?;
     final id = (game['id'] as num?)?.toInt();
 
@@ -1739,31 +1776,28 @@ class _FavoriteGameCard extends StatelessWidget {
 }
 
 IconData _kindIcon(MediaKind kind) => switch (kind) {
-      MediaKind.anime => Icons.animation_rounded,
-      MediaKind.manga => Icons.menu_book_rounded,
-      MediaKind.movie => Icons.movie_rounded,
-      MediaKind.tv => Icons.tv_rounded,
-      MediaKind.game => Icons.sports_esports_rounded,
-      MediaKind.book => Icons.auto_stories_rounded,
-    };
+  MediaKind.anime => Icons.animation_rounded,
+  MediaKind.manga => Icons.menu_book_rounded,
+  MediaKind.movie => Icons.movie_rounded,
+  MediaKind.tv => Icons.tv_rounded,
+  MediaKind.game => Icons.sports_esports_rounded,
+  MediaKind.book => Icons.auto_stories_rounded,
+};
 
 Color _kindColor(MediaKind kind, ColorScheme cs) => switch (kind) {
-      MediaKind.anime => cs.primary,
-      MediaKind.manga => Colors.deepPurple,
-      MediaKind.movie => Colors.amber.shade700,
-      MediaKind.tv => Colors.teal,
-      MediaKind.game => Colors.redAccent,
-      MediaKind.book => const Color(0xFFAB47BC),
-    };
-
+  MediaKind.anime => cs.primary,
+  MediaKind.manga => Colors.deepPurple,
+  MediaKind.movie => Colors.amber.shade700,
+  MediaKind.tv => Colors.teal,
+  MediaKind.game => Colors.redAccent,
+  MediaKind.book => const Color(0xFFAB47BC),
+};
 
 class _SteamNavTile extends ConsumerWidget {
   const _SteamNavTile({required this.l10n, required this.colorScheme});
 
   final AppLocalizations l10n;
   final ColorScheme colorScheme;
-
-  static const double _radius = 22;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1774,55 +1808,44 @@ class _SteamNavTile extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final name = session.personaName ?? session.steamId ?? '';
-    return Material(
-      color: cs.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(_radius),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(_radius),
-        onTap: () => context.push('/profile/steam'),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.asset(
-                  'assets/steam_icon.png',
-                  width: 48,
-                  height: 48,
-                  fit: BoxFit.cover,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.steamProfileSection,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15.5,
-                        color: cs.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      name.isNotEmpty ? name : l10n.steamProfileHint,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: cs.onSurfaceVariant,
-                        height: 1.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant),
-            ],
+    return SignalSurface(
+      onTap: () => context.push('/profile/steam'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: Image.asset(
+              'assets/steam_icon.png',
+              width: 36,
+              height: 36,
+              fit: BoxFit.cover,
+            ),
           ),
-        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.steamProfileSection.toUpperCase(),
+                  style: evaTitleFont(fontSize: 15, color: cs.onSurface),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  name.isNotEmpty ? name : l10n.steamProfileHint,
+                  style: signalFont(
+                    fontSize: 11,
+                    letterSpacing: 0.4,
+                    height: 1.3,
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right_sharp, color: cs.onSurfaceVariant, size: 26),
+        ],
       ),
     );
   }

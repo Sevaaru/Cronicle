@@ -19,6 +19,15 @@ internal object LibraryProgress {
     const val KIND_MANGA = 4
     const val KIND_BOOK = 5
 
+    /**
+     * Movies and one-episode anime (AniList films) are tracked by status only:
+     * no counter or bar, and the action button finishes them. Mirrors
+     * `CompletionProgress.isSingleUnit` in Flutter.
+     */
+    fun isSingleUnit(row: Map<String, Any?>, kind: Int): Boolean =
+        kind == KIND_MOVIE ||
+            (kind == KIND_ANIME && (row["totalEpisodes"] as? Number)?.toInt() == 1)
+
     fun compute(row: Map<String, Any?>, kind: Int): Pair<Int, Int?> {
         val progress = (row["progress"] as? Number)?.toInt() ?: 0
         val totalEpisodes = (row["totalEpisodes"] as? Number)?.toInt()

@@ -48,8 +48,12 @@ data class LibraryItem(
             return effectiveProgress >= total
         }
 
+    /** Movies and one-episode anime are tracked by status only (no counter). */
+    val isSingleUnit: Boolean
+        get() = kind == MediaKind.MOVIE || (kind == MediaKind.ANIME && totalEpisodes == 1)
+
     val supportsIncrement: Boolean
-        get() = when (kind) {
+        get() = !isSingleUnit && when (kind) {
             MediaKind.ANIME, MediaKind.TV, MediaKind.MANGA, MediaKind.BOOK -> true
             else -> false
         }

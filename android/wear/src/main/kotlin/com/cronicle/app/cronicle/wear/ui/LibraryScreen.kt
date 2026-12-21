@@ -190,6 +190,7 @@ private fun CenterMessage(content: @Composable () -> Unit) {
 
 internal fun progressLabel(item: LibraryItem): String {
     val kind = MediaKind.label(item.kind)
+    if (item.isSingleUnit) return kind
     val total = item.effectiveTotal?.toString() ?: "?"
     return "$kind  ·  ${item.effectiveProgress} / $total"
 }

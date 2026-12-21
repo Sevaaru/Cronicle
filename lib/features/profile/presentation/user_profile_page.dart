@@ -14,7 +14,7 @@ import 'package:cronicle/shared/widgets/collapsible_bio_tile.dart';
 import 'package:cronicle/shared/widgets/animated_like_button.dart';
 import 'package:cronicle/shared/widgets/activity_likers_sheet.dart';
 import 'package:cronicle/shared/widgets/fullscreen_image_viewer.dart';
-import 'package:cronicle/shared/widgets/glass_card.dart';
+import 'package:cronicle/shared/widgets/signal_style.dart';
 
 class UserProfilePage extends ConsumerStatefulWidget {
   const UserProfilePage({super.key, required this.userId});
@@ -57,7 +57,9 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
     if (token == null) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.loginRequiredFollow)),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.loginRequiredFollow),
+        ),
       );
       return;
     }
@@ -68,9 +70,9 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
       if (mounted) setState(() => _isFollowing = result);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
       }
     } finally {
       if (mounted) setState(() => _togglingFollow = false);
@@ -91,7 +93,9 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
     if (_profile == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: Center(child: Text(AppLocalizations.of(context)!.profileNotFound)),
+        body: Center(
+          child: Text(AppLocalizations.of(context)!.profileNotFound),
+        ),
       );
     }
 
@@ -131,269 +135,371 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
-        statusBarIconBrightness: (banner != null || isDark) ? Brightness.light : Brightness.dark,
-        statusBarBrightness: (banner != null || isDark) ? Brightness.dark : Brightness.light,
+        statusBarIconBrightness: (banner != null || isDark)
+            ? Brightness.light
+            : Brightness.dark,
+        statusBarBrightness: (banner != null || isDark)
+            ? Brightness.dark
+            : Brightness.light,
       ),
       child: Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Column(
-              children: [
-                SizedBox(
-                  height: headerStackHeight,
-                  child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: bannerH,
-                      child: GestureDetector(
-                      onTap: banner != null ? () => showFullscreenImage(context, banner) : null,
-                      child: Container(
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          image: banner != null
-                              ? DecorationImage(
-                                  image: CachedNetworkImageProvider(banner),
-                                  fit: BoxFit.cover,
-                                  colorFilter: ColorFilter.mode(
-                                      Colors.black.withAlpha(80), BlendMode.darken),
-                                )
-                              : null,
-                          color: banner == null ? cs.primaryContainer : null,
-                        ),
-                        child: SafeArea(
-                          bottom: false,
-                          child: Align(
-                            alignment: Alignment.topLeft,
-                            child: Padding(
-                              padding: const EdgeInsets.all(4),
-                              child: IconButton(
-                                icon: const Icon(Icons.arrow_back, color: Colors.white),
-                                style: IconButton.styleFrom(
-                                  backgroundColor: Colors.black26,
-                                ),
-                                onPressed: () => Navigator.of(context).maybePop(),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    ),
-                    Positioned(
-                      left: 16, right: 16, top: avatarRowTop,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          GestureDetector(
-                            onTap: avatar != null ? () => showFullscreenImage(context, avatar) : null,
+        body: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: headerStackHeight,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: bannerH,
+                          child: GestureDetector(
+                            onTap: banner != null
+                                ? () => showFullscreenImage(context, banner)
+                                : null,
                             child: Container(
+                              width: double.infinity,
                               decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(color: cs.surface, width: 4),
-                              ),
-                              child: CircleAvatar(
-                                radius: 38,
-                                backgroundImage: avatar != null
-                                    ? CachedNetworkImageProvider(avatar)
+                                image: banner != null
+                                    ? DecorationImage(
+                                        image: CachedNetworkImageProvider(
+                                          banner,
+                                        ),
+                                        fit: BoxFit.cover,
+                                        colorFilter: ColorFilter.mode(
+                                          Colors.black.withAlpha(80),
+                                          BlendMode.darken,
+                                        ),
+                                      )
                                     : null,
-                                child: avatar == null
-                                    ? Text(name.isNotEmpty ? name[0].toUpperCase() : '?',
-                                        style: const TextStyle(fontSize: 24))
+                                color: banner == null
+                                    ? cs.primaryContainer
                                     : null,
                               ),
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.only(bottom: 4),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: cs.surface.withAlpha(200),
-                                      borderRadius: BorderRadius.circular(8),
+                              child: SafeArea(
+                                bottom: false,
+                                child: Align(
+                                  alignment: Alignment.topLeft,
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(4),
+                                    child: IconButton(
+                                      icon: const Icon(
+                                        Icons.arrow_back,
+                                        color: Colors.white,
+                                      ),
+                                      style: IconButton.styleFrom(
+                                        backgroundColor: Colors.black26,
+                                      ),
+                                      onPressed: () =>
+                                          Navigator.of(context).maybePop(),
                                     ),
-                                    child: Text(name,
-                                        style: const TextStyle(
-                                            fontSize: 20, fontWeight: FontWeight.w700)),
                                   ),
-                                  Padding(
-                                    padding: const EdgeInsets.only(left: 8, top: 2),
-                                    child: Text('anilist.co',
-                                        style: TextStyle(
-                                            fontSize: 12, color: cs.onSurfaceVariant)),
-                                  ),
-                                ],
+                                ),
                               ),
                             ),
                           ),
-                          _togglingFollow
-                              ? const SizedBox(
-                                  width: 24, height: 24,
-                                  child: CircularProgressIndicator(strokeWidth: 2))
-                              : FilledButton.icon(
-                                  icon: Icon(
-                                    _isFollowing ? Icons.person_remove : Icons.person_add,
-                                    size: 16,
+                        ),
+                        Positioned(
+                          left: 16,
+                          right: 16,
+                          top: avatarRowTop,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              GestureDetector(
+                                onTap: avatar != null
+                                    ? () => showFullscreenImage(context, avatar)
+                                    : null,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: cs.surface,
+                                      width: 4,
+                                    ),
                                   ),
-                                  label: Text(_isFollowing ? l10n.following : l10n.follow,
-                                      style: const TextStyle(fontSize: 12)),
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor:
-                                        _isFollowing ? cs.surfaceContainerHighest : null,
-                                    foregroundColor:
-                                        _isFollowing ? cs.onSurface : null,
-                                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                                    visualDensity: VisualDensity.compact,
+                                  child: CircleAvatar(
+                                    radius: 38,
+                                    backgroundImage: avatar != null
+                                        ? CachedNetworkImageProvider(avatar)
+                                        : null,
+                                    child: avatar == null
+                                        ? Text(
+                                            name.isNotEmpty
+                                                ? name[0].toUpperCase()
+                                                : '?',
+                                            style: const TextStyle(
+                                              fontSize: 24,
+                                            ),
+                                          )
+                                        : null,
                                   ),
-                                  onPressed: _toggleFollow,
                                 ),
-                        ],
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(bottom: 4),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: cs.surface.withAlpha(230),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          name.toUpperCase(),
+                                          style: evaTitleFont(
+                                            fontSize: 20,
+                                            color: cs.onSurface,
+                                          ),
+                                        ),
+                                      ),
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 2),
+                                        child: Text(
+                                          'ANILIST.CO',
+                                          style: signalFont(
+                                            fontSize: 11,
+                                            letterSpacing: 1.2,
+                                            color: cs.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              _togglingFollow
+                                  ? const SizedBox(
+                                      width: 24,
+                                      height: 24,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : FilledButton.icon(
+                                      icon: Icon(
+                                        _isFollowing
+                                            ? Icons.person_remove
+                                            : Icons.person_add,
+                                        size: 16,
+                                      ),
+                                      label: Text(
+                                        _isFollowing
+                                            ? l10n.following
+                                            : l10n.follow,
+                                        style: const TextStyle(fontSize: 12),
+                                      ),
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: _isFollowing
+                                            ? cs.surfaceContainerHighest
+                                            : null,
+                                        foregroundColor: _isFollowing
+                                            ? cs.onSurface
+                                            : null,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                        ),
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                      onPressed: _toggleFollow,
+                                    ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: AnilistProfileFollowRow(
+                      userId: widget.userId,
+                      followersCount: jsonInt(p['followersCount']),
+                      followingCount: jsonInt(p['followingCount']),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+              sliver: SliverList.list(
+                children: [
+                  if (about != null && about.isNotEmpty) ...[
+                    CollapsibleBioTile(about: about),
+                    const SizedBox(height: 12),
+                  ],
+
+                  _SectionHeader(
+                    l10n.sectionAnime,
+                    Icons.animation_rounded,
+                    cs.primary,
+                  ),
+                  const SizedBox(height: 8),
+                  SignalSurface(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 12,
+                      horizontal: 8,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _BigStat('$animeCount', l10n.statTitles),
+                        _BigStat('$episodesWatched', l10n.statEpisodes),
+                        _BigStat('${daysWatched}d', l10n.statDays),
+                        _BigStat(
+                          animeMean.toStringAsFixed(1),
+                          l10n.statMeanScore,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  _SectionHeader(
+                    l10n.sectionManga,
+                    Icons.menu_book_rounded,
+                    Colors.deepPurple,
+                  ),
+                  const SizedBox(height: 8),
+                  SignalSurface(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 12,
+                      horizontal: 8,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _BigStat('$mangaCount', l10n.statTitles),
+                        _BigStat('$chaptersRead', l10n.statChapters),
+                        _BigStat(
+                          mangaMean.toStringAsFixed(1),
+                          l10n.statMeanScore,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  if (favAnime.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    _SectionHeader(
+                      l10n.sectionFavAnime,
+                      Icons.favorite_rounded,
+                      Colors.red.shade400,
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 160,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        separatorBuilder: (_, _) => const SizedBox(width: 10),
+                        itemCount: favAnime.length,
+                        itemBuilder: (context, i) => _FavCard(
+                          media: favAnime[i] as Map<String, dynamic>,
+                          kind: MediaKind.anime,
+                        ),
                       ),
                     ),
                   ],
-                ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: AnilistProfileFollowRow(
-                    userId: widget.userId,
-                    followersCount: jsonInt(p['followersCount']),
-                    followingCount: jsonInt(p['followingCount']),
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
+
+                  if (favManga.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    _SectionHeader(
+                      l10n.sectionFavManga,
+                      Icons.favorite_rounded,
+                      Colors.red.shade400,
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 160,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        separatorBuilder: (_, _) => const SizedBox(width: 10),
+                        itemCount: favManga.length,
+                        itemBuilder: (context, i) => _FavCard(
+                          media: favManga[i] as Map<String, dynamic>,
+                          kind: MediaKind.manga,
+                        ),
+                      ),
+                    ),
+                  ],
+
+                  if (favCharacters.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    _SectionHeader(
+                      l10n.sectionFavCharacters,
+                      Icons.face_rounded,
+                      Colors.pinkAccent,
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 160,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        separatorBuilder: (_, _) => const SizedBox(width: 10),
+                        itemCount: favCharacters.length,
+                        itemBuilder: (context, i) => _FavPersonCard(
+                          node: favCharacters[i] as Map<String, dynamic>,
+                          isCharacter: true,
+                        ),
+                      ),
+                    ),
+                  ],
+
+                  if (favStaff.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    _SectionHeader(
+                      l10n.sectionFavStaff,
+                      Icons.badge_rounded,
+                      Colors.indigoAccent,
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 160,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        separatorBuilder: (_, _) => const SizedBox(width: 10),
+                        itemCount: favStaff.length,
+                        itemBuilder: (context, i) => _FavPersonCard(
+                          node: favStaff[i] as Map<String, dynamic>,
+                          isCharacter: false,
+                        ),
+                      ),
+                    ),
+                  ],
+
+                  if (_activity.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    _SectionHeader(
+                      l10n.sectionRecentActivity,
+                      Icons.history_rounded,
+                      cs.tertiary,
+                    ),
+                    const SizedBox(height: 8),
+                    ..._activity.map(
+                      (a) => _UserActivityCard(activity: a, cs: cs),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
-            sliver: SliverList.list(
-              children: [
-                if (about != null && about.isNotEmpty) ...[
-                  CollapsibleBioTile(about: about),
-                  const SizedBox(height: 12),
-                ],
-
-                _SectionHeader(l10n.sectionAnime, Icons.animation_rounded, cs.primary),
-                const SizedBox(height: 8),
-                GlassCard(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _BigStat('$animeCount', l10n.statTitles),
-                      _BigStat('$episodesWatched', l10n.statEpisodes),
-                      _BigStat('${daysWatched}d', l10n.statDays),
-                      _BigStat(animeMean.toStringAsFixed(1), l10n.statMeanScore),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _SectionHeader(l10n.sectionManga, Icons.menu_book_rounded, Colors.deepPurple),
-                const SizedBox(height: 8),
-                GlassCard(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _BigStat('$mangaCount', l10n.statTitles),
-                      _BigStat('$chaptersRead', l10n.statChapters),
-                      _BigStat(mangaMean.toStringAsFixed(1), l10n.statMeanScore),
-                    ],
-                  ),
-                ),
-
-                if (favAnime.isNotEmpty) ...[
-                  const SizedBox(height: 20),
-                  _SectionHeader(l10n.sectionFavAnime, Icons.favorite_rounded, Colors.red.shade400),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 160,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      separatorBuilder: (_, _) => const SizedBox(width: 10),
-                      itemCount: favAnime.length,
-                      itemBuilder: (context, i) => _FavCard(
-                        media: favAnime[i] as Map<String, dynamic>,
-                        kind: MediaKind.anime,
-                      ),
-                    ),
-                  ),
-                ],
-
-                if (favManga.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  _SectionHeader(l10n.sectionFavManga, Icons.favorite_rounded, Colors.red.shade400),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 160,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      separatorBuilder: (_, _) => const SizedBox(width: 10),
-                      itemCount: favManga.length,
-                      itemBuilder: (context, i) => _FavCard(
-                        media: favManga[i] as Map<String, dynamic>,
-                        kind: MediaKind.manga,
-                      ),
-                    ),
-                  ),
-                ],
-
-                if (favCharacters.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  _SectionHeader(l10n.sectionFavCharacters, Icons.face_rounded, Colors.pinkAccent),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 160,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      separatorBuilder: (_, _) => const SizedBox(width: 10),
-                      itemCount: favCharacters.length,
-                      itemBuilder: (context, i) => _FavPersonCard(
-                        node: favCharacters[i] as Map<String, dynamic>,
-                        isCharacter: true,
-                      ),
-                    ),
-                  ),
-                ],
-
-                if (favStaff.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  _SectionHeader(l10n.sectionFavStaff, Icons.badge_rounded, Colors.indigoAccent),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 160,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      separatorBuilder: (_, _) => const SizedBox(width: 10),
-                      itemCount: favStaff.length,
-                      itemBuilder: (context, i) => _FavPersonCard(
-                        node: favStaff[i] as Map<String, dynamic>,
-                        isCharacter: false,
-                      ),
-                    ),
-                  ),
-                ],
-
-                if (_activity.isNotEmpty) ...[
-                  const SizedBox(height: 20),
-                  _SectionHeader(l10n.sectionRecentActivity, Icons.history_rounded, cs.tertiary),
-                  const SizedBox(height: 8),
-                  ..._activity.map((a) => _UserActivityCard(activity: a, cs: cs)),
-                ],
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
     );
   }
 }
@@ -407,8 +513,8 @@ class _FavCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final title = media['title'] as Map<String, dynamic>? ?? {};
-    final name = (title['english'] as String?) ??
-        (title['romaji'] as String?) ?? '';
+    final name =
+        (title['english'] as String?) ?? (title['romaji'] as String?) ?? '';
     final cover = (media['coverImage'] as Map?)?['large'] as String?;
     final id = media['id'] as int?;
 
@@ -420,8 +526,10 @@ class _FavCard extends StatelessWidget {
         width: 100,
         child: Column(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+            Material(
+              color: cs.surfaceContainerHighest,
+              shape: signalChamfer(10, radius: 4, bevelBottomLeft: false),
+              clipBehavior: Clip.antiAlias,
               child: cover != null
                   ? CachedNetworkImage(
                       imageUrl: cover,
@@ -438,10 +546,14 @@ class _FavCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              name,
+              name.toUpperCase(),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
+              style: evaTitleFont(
+                fontSize: 11,
+                height: 1.15,
+                color: cs.onSurface,
+              ),
             ),
           ],
         ),
@@ -460,7 +572,8 @@ class _FavPersonCard extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final id = node['id'] as int?;
     final name = (node['name'] as Map?)?['full'] as String? ?? '';
-    final img = (node['image'] as Map?)?['large'] as String? ??
+    final img =
+        (node['image'] as Map?)?['large'] as String? ??
         (node['image'] as Map?)?['medium'] as String?;
     return GestureDetector(
       onTap: id != null
@@ -470,8 +583,10 @@ class _FavPersonCard extends StatelessWidget {
         width: 100,
         child: Column(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+            Material(
+              color: cs.surfaceContainerHighest,
+              shape: signalChamfer(10, radius: 4, bevelBottomLeft: false),
+              clipBehavior: Clip.antiAlias,
               child: img != null
                   ? CachedNetworkImage(
                       imageUrl: img,
@@ -488,10 +603,14 @@ class _FavPersonCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              name,
+              name.toUpperCase(),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
+              style: evaTitleFont(
+                fontSize: 11,
+                height: 1.15,
+                color: cs.onSurface,
+              ),
             ),
           ],
         ),
@@ -520,7 +639,9 @@ class _UserActivityCard extends ConsumerWidget {
     if (token == null) {
       if (!context.mounted) return null;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.loginRequiredLike)),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.loginRequiredLike),
+        ),
       );
       return null;
     }
@@ -551,14 +672,14 @@ class _UserActivityCard extends ConsumerWidget {
     String actionText = status;
     if (progress != null) actionText = '$status $progress';
 
-    final name = (title['english'] as String?) ??
-        (title['romaji'] as String?) ?? '';
+    final name =
+        (title['english'] as String?) ?? (title['romaji'] as String?) ?? '';
 
     final textContent = activity['text'] as String? ?? '';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: GlassCard(
+      child: SignalSurface(
         padding: const EdgeInsets.all(10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -574,11 +695,18 @@ class _UserActivityCard extends ConsumerWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      Icon(Icons.edit_note_rounded, size: 12, color: cs.onSurfaceVariant),
+                      Icon(
+                        Icons.edit_note_rounded,
+                        size: 12,
+                        color: cs.onSurfaceVariant,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         _timeAgo(createdAt, l10n),
-                        style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: cs.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -611,7 +739,10 @@ class _UserActivityCard extends ConsumerWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             text: TextSpan(
-                              style: TextStyle(fontSize: 12, color: cs.onSurface),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: cs.onSurface,
+                              ),
                               children: [
                                 TextSpan(
                                   text: actionText,
@@ -620,7 +751,9 @@ class _UserActivityCard extends ConsumerWidget {
                                 const TextSpan(text: ' '),
                                 TextSpan(
                                   text: name,
-                                  style: const TextStyle(fontWeight: FontWeight.w600),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ],
                             ),
@@ -638,7 +771,10 @@ class _UserActivityCard extends ConsumerWidget {
                               const SizedBox(width: 4),
                               Text(
                                 _timeAgo(createdAt, l10n),
-                                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: cs.onSurfaceVariant,
+                                ),
                               ),
                             ],
                           ),
@@ -656,14 +792,15 @@ class _UserActivityCard extends ConsumerWidget {
                   likeCount: activity['likeCount'] as int? ?? 0,
                   onToggle: () => _handleLike(ref, context),
                   onLongPress:
-                      ((activity['likeCount'] as int? ?? 0) > 0 && actId != null)
-                          ? () => showActivityLikersSheet(
-                                context,
-                                ref,
-                                targetId: actId,
-                                expectedCount: activity['likeCount'] as int? ?? 0,
-                              )
-                          : null,
+                      ((activity['likeCount'] as int? ?? 0) > 0 &&
+                          actId != null)
+                      ? () => showActivityLikersSheet(
+                          context,
+                          ref,
+                          targetId: actId,
+                          expectedCount: activity['likeCount'] as int? ?? 0,
+                        )
+                      : null,
                   compact: true,
                 ),
                 const SizedBox(width: 12),
@@ -672,16 +809,27 @@ class _UserActivityCard extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(12),
                     onTap: () => context.push('/activity/$actId/replies'),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.chat_bubble_outline,
-                              size: 15, color: cs.onSurfaceVariant),
+                          Icon(
+                            Icons.chat_bubble_outline,
+                            size: 15,
+                            color: cs.onSurfaceVariant,
+                          ),
                           if (replyCount > 0) ...[
                             const SizedBox(width: 4),
-                            Text('$replyCount',
-                                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+                            Text(
+                              '$replyCount',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
                           ],
                         ],
                       ),
@@ -704,13 +852,24 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Row(
       children: [
-        Icon(icon, size: 20, color: color),
+        Icon(icon, size: 16, color: color),
         const SizedBox(width: 8),
-        Text(title,
-            style: TextStyle(
-                fontSize: 16, fontWeight: FontWeight.w700, color: color)),
+        Expanded(
+          child: Text(
+            '// ${title.toUpperCase()}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: signalFont(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.1,
+              color: cs.onSurface,
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -726,14 +885,24 @@ class _BigStat extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Column(
       children: [
-        Text(value,
-            style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: cs.onSurface)),
+        Text(
+          value,
+          style: signalFont(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.4,
+            color: cs.onSurface,
+          ),
+        ),
         const SizedBox(height: 2),
-        Text(label,
-            style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant)),
+        Text(
+          label.toUpperCase(),
+          style: signalFont(
+            fontSize: 10,
+            letterSpacing: 0.8,
+            color: cs.onSurfaceVariant,
+          ),
+        ),
       ],
     );
   }
@@ -804,7 +973,11 @@ class _ExpandableMarkdownState extends State<_ExpandableMarkdown> {
 }
 
 class _ProfileExpandButton extends StatelessWidget {
-  const _ProfileExpandButton({required this.label, required this.icon, required this.onTap});
+  const _ProfileExpandButton({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+  });
   final String label;
   final IconData icon;
   final VoidCallback onTap;
@@ -830,7 +1003,14 @@ class _ProfileExpandButton extends StatelessWidget {
             children: [
               Icon(icon, size: 16, color: cs.primary),
               const SizedBox(width: 4),
-              Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: cs.primary)),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: cs.primary,
+                ),
+              ),
             ],
           ),
         ),

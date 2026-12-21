@@ -9,7 +9,8 @@ import 'package:cronicle/features/profile/presentation/profile_trakt_extras_prov
 import 'package:cronicle/features/trakt/presentation/trakt_providers.dart';
 import 'package:cronicle/l10n/app_localizations.dart';
 import 'package:cronicle/shared/models/media_kind.dart';
-import 'package:cronicle/shared/widgets/glass_card.dart';
+import 'package:cronicle/shared/widgets/eva_style.dart';
+import 'package:cronicle/shared/widgets/signal_style.dart';
 
 class PersonalStatsPage extends ConsumerWidget {
   const PersonalStatsPage({super.key});
@@ -21,34 +22,51 @@ class PersonalStatsPage extends ConsumerWidget {
     final profileAsync = ref.watch(anilistProfileProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.profilePersonalStatsTitle)),
-      body: tokenAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => Center(child: Text(l10n.errorLoadingProfile)),
-        data: (token) {
-          if (token == null) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  l10n.profileConnectHint,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-                ),
-              ),
-            );
-          }
-          return profileAsync.when(
+      appBar: AppBar(
+        title: Text(
+          l10n.profilePersonalStatsTitle.toUpperCase(),
+          style: signalFont(fontSize: 16, letterSpacing: 1.2),
+        ),
+      ),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: SignalGridBackdrop(
+              color: nervOrange(Theme.of(context).brightness).withAlpha(28),
+            ),
+          ),
+          tokenAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(child: Text(l10n.errorWithMessage(e.toString()))),
-            data: (profile) {
-              if (profile == null) {
-                return Center(child: Text(l10n.profileConnectHint));
+            error: (_, _) => Center(child: Text(l10n.errorLoadingProfile)),
+            data: (token) {
+              if (token == null) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      l10n.profileConnectHint,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                );
               }
-              return _PersonalStatsBody(profile: profile);
+              return profileAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) =>
+                    Center(child: Text(l10n.errorWithMessage(e.toString()))),
+                data: (profile) {
+                  if (profile == null) {
+                    return Center(child: Text(l10n.profileConnectHint));
+                  }
+                  return _PersonalStatsBody(profile: profile);
+                },
+              );
             },
-          );
-        },
+          ),
+        ],
       ),
     );
   }
@@ -78,20 +96,29 @@ class _PersonalStatsBody extends ConsumerWidget {
     final volumesRead = mangaStats['volumesRead'] as int? ?? 0;
     final mangaMean = (mangaStats['meanScore'] as num?)?.toDouble() ?? 0;
 
-    final animeGenres = (animeStats['genres'] as List?)?.cast<Map<String, dynamic>>() ?? [];
-    final mangaGenres = (mangaStats['genres'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+    final animeGenres =
+        (animeStats['genres'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+    final mangaGenres =
+        (mangaStats['genres'] as List?)?.cast<Map<String, dynamic>>() ?? [];
 
-    final animeStatuses = (animeStats['statuses'] as List?)?.cast<Map<String, dynamic>>() ?? [];
-    final mangaStatuses = (mangaStats['statuses'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+    final animeStatuses =
+        (animeStats['statuses'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+    final mangaStatuses =
+        (mangaStats['statuses'] as List?)?.cast<Map<String, dynamic>>() ?? [];
 
     final daysWatched = (minutesWatched / 60 / 24).toStringAsFixed(1);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
       children: [
-        ProfileStatsSectionHeader(l10n.sectionAnime, Icons.animation_rounded, cs.primary),
+        ProfileStatsSectionHeader(
+          l10n.sectionAnime,
+          Icons.animation_rounded,
+          cs.primary,
+        ),
         const SizedBox(height: 8),
-        GlassCard(
+        SignalSurface(
+          padding: const EdgeInsets.all(16),
           child: Column(
             children: [
               Padding(
@@ -100,22 +127,38 @@ class _PersonalStatsBody extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: Center(
-                        child: ProfileStatsBigStat('$animeCount', l10n.statTitles, loose: true),
+                        child: ProfileStatsBigStat(
+                          '$animeCount',
+                          l10n.statTitles,
+                          loose: true,
+                        ),
                       ),
                     ),
                     Expanded(
                       child: Center(
-                        child: ProfileStatsBigStat('$episodesWatched', l10n.statEpisodes, loose: true),
+                        child: ProfileStatsBigStat(
+                          '$episodesWatched',
+                          l10n.statEpisodes,
+                          loose: true,
+                        ),
                       ),
                     ),
                     Expanded(
                       child: Center(
-                        child: ProfileStatsBigStat('${daysWatched}d', l10n.statDaysWatching, loose: true),
+                        child: ProfileStatsBigStat(
+                          '${daysWatched}d',
+                          l10n.statDaysWatching,
+                          loose: true,
+                        ),
                       ),
                     ),
                     Expanded(
                       child: Center(
-                        child: ProfileStatsBigStat(animeMean.toStringAsFixed(1), l10n.statMeanScore, loose: true),
+                        child: ProfileStatsBigStat(
+                          animeMean.toStringAsFixed(1),
+                          l10n.statMeanScore,
+                          loose: true,
+                        ),
                       ),
                     ),
                   ],
@@ -127,11 +170,16 @@ class _PersonalStatsBody extends ConsumerWidget {
                   spacing: 8,
                   runSpacing: 6,
                   children: animeStatuses.map((s) {
-                    final status =
-                        translateAnilistProfileStatus(s['status'] as String? ?? '', l10n);
+                    final status = translateAnilistProfileStatus(
+                      s['status'] as String? ?? '',
+                      l10n,
+                    );
                     final count = s['count'] as int? ?? 0;
                     return Chip(
-                      label: Text('$status: $count', style: const TextStyle(fontSize: 11)),
+                      label: Text(
+                        '$status: $count',
+                        style: const TextStyle(fontSize: 11),
+                      ),
                       visualDensity: VisualDensity.compact,
                       padding: EdgeInsets.zero,
                     );
@@ -143,28 +191,41 @@ class _PersonalStatsBody extends ConsumerWidget {
         ),
         if (animeGenres.isNotEmpty) ...[
           const SizedBox(height: 8),
-          GlassCard(
+          SignalSurface(
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(l10n.sectionTopGenresAnime,
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                Text(
+                  l10n.sectionTopGenresAnime,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
                 const SizedBox(height: 8),
-                ...animeGenres.map((g) => ProfileStatsGenreBar(
-                      genre: g['genre'] as String? ?? '',
-                      count: g['count'] as int? ?? 0,
-                      maxCount: (animeGenres.first['count'] as int?) ?? 1,
-                      color: cs.primary,
-                    )),
+                ...animeGenres.map(
+                  (g) => ProfileStatsGenreBar(
+                    genre: g['genre'] as String? ?? '',
+                    count: g['count'] as int? ?? 0,
+                    maxCount: (animeGenres.first['count'] as int?) ?? 1,
+                    color: cs.primary,
+                  ),
+                ),
               ],
             ),
           ),
         ],
 
         const SizedBox(height: 20),
-        ProfileStatsSectionHeader(l10n.sectionManga, Icons.menu_book_rounded, Colors.deepPurple),
+        ProfileStatsSectionHeader(
+          l10n.sectionManga,
+          Icons.menu_book_rounded,
+          Colors.deepPurple,
+        ),
         const SizedBox(height: 8),
-        GlassCard(
+        SignalSurface(
+          padding: const EdgeInsets.all(16),
           child: Column(
             children: [
               Padding(
@@ -173,22 +234,38 @@ class _PersonalStatsBody extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: Center(
-                        child: ProfileStatsBigStat('$mangaCount', l10n.statTitles, loose: true),
+                        child: ProfileStatsBigStat(
+                          '$mangaCount',
+                          l10n.statTitles,
+                          loose: true,
+                        ),
                       ),
                     ),
                     Expanded(
                       child: Center(
-                        child: ProfileStatsBigStat('$chaptersRead', l10n.statChapters, loose: true),
+                        child: ProfileStatsBigStat(
+                          '$chaptersRead',
+                          l10n.statChapters,
+                          loose: true,
+                        ),
                       ),
                     ),
                     Expanded(
                       child: Center(
-                        child: ProfileStatsBigStat('$volumesRead', l10n.statVolumes, loose: true),
+                        child: ProfileStatsBigStat(
+                          '$volumesRead',
+                          l10n.statVolumes,
+                          loose: true,
+                        ),
                       ),
                     ),
                     Expanded(
                       child: Center(
-                        child: ProfileStatsBigStat(mangaMean.toStringAsFixed(1), l10n.statMeanScore, loose: true),
+                        child: ProfileStatsBigStat(
+                          mangaMean.toStringAsFixed(1),
+                          l10n.statMeanScore,
+                          loose: true,
+                        ),
                       ),
                     ),
                   ],
@@ -200,11 +277,16 @@ class _PersonalStatsBody extends ConsumerWidget {
                   spacing: 8,
                   runSpacing: 6,
                   children: mangaStatuses.map((s) {
-                    final status =
-                        translateAnilistProfileStatus(s['status'] as String? ?? '', l10n);
+                    final status = translateAnilistProfileStatus(
+                      s['status'] as String? ?? '',
+                      l10n,
+                    );
                     final count = s['count'] as int? ?? 0;
                     return Chip(
-                      label: Text('$status: $count', style: const TextStyle(fontSize: 11)),
+                      label: Text(
+                        '$status: $count',
+                        style: const TextStyle(fontSize: 11),
+                      ),
                       visualDensity: VisualDensity.compact,
                       padding: EdgeInsets.zero,
                     );
@@ -216,26 +298,36 @@ class _PersonalStatsBody extends ConsumerWidget {
         ),
         if (mangaGenres.isNotEmpty) ...[
           const SizedBox(height: 8),
-          GlassCard(
+          SignalSurface(
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(l10n.sectionTopGenresManga,
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                Text(
+                  l10n.sectionTopGenresManga,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
                 const SizedBox(height: 8),
-                ...mangaGenres.map((g) => ProfileStatsGenreBar(
-                      genre: g['genre'] as String? ?? '',
-                      count: g['count'] as int? ?? 0,
-                      maxCount: (mangaGenres.first['count'] as int?) ?? 1,
-                      color: Colors.deepPurple,
-                    )),
+                ...mangaGenres.map(
+                  (g) => ProfileStatsGenreBar(
+                    genre: g['genre'] as String? ?? '',
+                    count: g['count'] as int? ?? 0,
+                    maxCount: (mangaGenres.first['count'] as int?) ?? 1,
+                    color: Colors.deepPurple,
+                  ),
+                ),
               ],
             ),
           ),
         ],
 
         const SizedBox(height: 20),
-        ref.watch(profileTraktExtrasProvider).when(
+        ref
+            .watch(profileTraktExtrasProvider)
+            .when(
               loading: () {
                 final connected = traktSessionAsync.maybeWhen(
                   data: (s) => s.connected,
@@ -255,14 +347,18 @@ class _PersonalStatsBody extends ConsumerWidget {
                 final favMovies = traktLocalFavs
                     .where((e) => (e['trakt_type'] as String?) != 'show')
                     .toList();
-                final favShows =
-                    traktLocalFavs.where((e) => (e['trakt_type'] as String?) == 'show').toList();
+                final favShows = traktLocalFavs
+                    .where((e) => (e['trakt_type'] as String?) == 'show')
+                    .toList();
 
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     ProfileStatsSectionHeader(
-                        l10n.profileSectionTrakt, Icons.movie_filter_rounded, Colors.teal.shade400),
+                      l10n.profileSectionTrakt,
+                      Icons.movie_filter_rounded,
+                      Colors.teal.shade400,
+                    ),
                     const SizedBox(height: 10),
                     ProfileTraktStatsPanel(
                       stats: st,
@@ -271,7 +367,10 @@ class _PersonalStatsBody extends ConsumerWidget {
                     if (favMovies.isNotEmpty) ...[
                       const SizedBox(height: 16),
                       ProfileStatsSectionHeader(
-                          l10n.sectionFavTraktMovies, Icons.favorite_rounded, Colors.teal.shade400),
+                        l10n.sectionFavTraktMovies,
+                        Icons.favorite_rounded,
+                        Colors.teal.shade400,
+                      ),
                       const SizedBox(height: 8),
                       SizedBox(
                         height: 160,
@@ -290,7 +389,10 @@ class _PersonalStatsBody extends ConsumerWidget {
                     if (favShows.isNotEmpty) ...[
                       const SizedBox(height: 16),
                       ProfileStatsSectionHeader(
-                          l10n.sectionFavTraktShows, Icons.favorite_rounded, Colors.teal.shade400),
+                        l10n.sectionFavTraktShows,
+                        Icons.favorite_rounded,
+                        Colors.teal.shade400,
+                      ),
                       const SizedBox(height: 8),
                       SizedBox(
                         height: 160,
@@ -313,7 +415,10 @@ class _PersonalStatsBody extends ConsumerWidget {
 
         const SizedBox(height: 20),
         ProfileStatsSectionHeader(
-            l10n.sectionProfileLocalGames, Icons.sports_esports_rounded, Colors.redAccent.shade400),
+          l10n.sectionProfileLocalGames,
+          Icons.sports_esports_rounded,
+          Colors.redAccent.shade400,
+        ),
         const SizedBox(height: 8),
         StreamBuilder<List<LibraryEntry>>(
           stream: ref.watch(databaseProvider).watchAllLibrary(),
@@ -323,7 +428,8 @@ class _PersonalStatsBody extends ConsumerWidget {
                 .where((e) => MediaKind.fromCode(e.kind) == MediaKind.game)
                 .toList();
             if (games.isEmpty) {
-              return GlassCard(
+              return SignalSurface(
+                padding: const EdgeInsets.all(16),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
@@ -342,7 +448,8 @@ class _PersonalStatsBody extends ConsumerWidget {
             }
             final statusKeys = byStatus.keys.toList()..sort();
 
-            return GlassCard(
+            return SignalSurface(
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -377,10 +484,16 @@ class _PersonalStatsBody extends ConsumerWidget {
                       spacing: 8,
                       runSpacing: 6,
                       children: statusKeys.map((k) {
-                        final label = libraryEntryStatusLabel(l10n, k, MediaKind.game);
+                        final label = libraryEntryStatusLabel(
+                          l10n,
+                          k,
+                          MediaKind.game,
+                        );
                         return Chip(
-                          label: Text('$label: ${byStatus[k]}',
-                              style: const TextStyle(fontSize: 11)),
+                          label: Text(
+                            '$label: ${byStatus[k]}',
+                            style: const TextStyle(fontSize: 11),
+                          ),
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                         );
@@ -395,7 +508,10 @@ class _PersonalStatsBody extends ConsumerWidget {
 
         const SizedBox(height: 20),
         ProfileStatsSectionHeader(
-            l10n.filterBooks, Icons.auto_stories_rounded, const Color(0xFFAB47BC)),
+          l10n.filterBooks,
+          Icons.auto_stories_rounded,
+          const Color(0xFFAB47BC),
+        ),
         const SizedBox(height: 8),
         StreamBuilder<List<LibraryEntry>>(
           stream: ref.watch(databaseProvider).watchAllLibrary(),
@@ -405,7 +521,8 @@ class _PersonalStatsBody extends ConsumerWidget {
                 .where((e) => MediaKind.fromCode(e.kind) == MediaKind.book)
                 .toList();
             if (books.isEmpty) {
-              return GlassCard(
+              return SignalSurface(
+                padding: const EdgeInsets.all(16),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
@@ -424,7 +541,8 @@ class _PersonalStatsBody extends ConsumerWidget {
             }
             final statusKeys = byStatus.keys.toList()..sort();
 
-            return GlassCard(
+            return SignalSurface(
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -459,10 +577,16 @@ class _PersonalStatsBody extends ConsumerWidget {
                       spacing: 8,
                       runSpacing: 6,
                       children: statusKeys.map((k) {
-                        final label = libraryEntryStatusLabel(l10n, k, MediaKind.book);
+                        final label = libraryEntryStatusLabel(
+                          l10n,
+                          k,
+                          MediaKind.book,
+                        );
                         return Chip(
-                          label: Text('$label: ${byStatus[k]}',
-                              style: const TextStyle(fontSize: 11)),
+                          label: Text(
+                            '$label: ${byStatus[k]}',
+                            style: const TextStyle(fontSize: 11),
+                          ),
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                         );
